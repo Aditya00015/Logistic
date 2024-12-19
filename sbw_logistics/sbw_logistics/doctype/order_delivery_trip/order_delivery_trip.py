@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 
+
 class OrderDeliveryTrip(Document):
     def on_update(self):
         self.departure_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -12,12 +13,14 @@ class OrderDeliveryTrip(Document):
 
     def create_material_request(self):
         try:
-            material_request = frappe.get_doc({
-                "doctype": "Stock Entry",
-                "stock_entry_type": "Material Transfer",
-                "posting_date": frappe.utils.nowdate(),
-                "items": self.get_material_request_items()
-            })
+            material_request = frappe.get_doc(
+                {
+                    "doctype": "Stock Entry",
+                    "stock_entry_type": "Material Transfer",
+                    "posting_date": frappe.utils.nowdate(),
+                    "items": self.get_material_request_items(),
+                }
+            )
 
             material_request.insert()
             material_request.submit()
@@ -31,19 +34,22 @@ class OrderDeliveryTrip(Document):
         try:
             items_by_customer = self.group_items_by_customer()
             for customer, items in items_by_customer.items():
-                delivery_note = frappe.get_doc({
-                    "doctype": "Delivery Note",
-                    "customer": customer,
-                    "posting_date": frappe.utils.nowdate(),
-                    "items": items,
-                    "vehicle": self.vehicle ,
-                    
-                })
+                delivery_note = frappe.get_doc(
+                    {
+                        "doctype": "Delivery Note",
+                        "customer": customer,
+                        "posting_date": frappe.utils.nowdate(),
+                        "items": items,
+                        "vehicle": self.vehicle,
+                    }
+                )
 
                 delivery_note.insert()
-                # delivery_note.submit() 
+                # delivery_note.submit()
 
-                frappe.msgprint(f"Delivery Note '{delivery_note.name}' created for customer '{customer}' successfully.")
+                frappe.msgprint(
+                    f"Delivery Note '{delivery_note.name}' created for customer '{customer}' successfully."
+                )
         except Exception as e:
             frappe.log_error(frappe.get_traceback(), "Delivery Note Creation Failed")
             frappe.throw(f"Failed to create Delivery Notes: {str(e)}")
@@ -59,14 +65,16 @@ class OrderDeliveryTrip(Document):
                     items_by_customer[customer] = []
 
                 for item_row in sales_order_doc.items:
-                    items_by_customer[customer].append({
-                        "item_code": item_row.item_code,
-                        "qty": item_row.qty,
-                        "warehouse": item_row.warehouse,
-                        "rate": item_row.rate,
-                        "sales_order": row.sales_order,
-                        "warehouse":f'{self.vehicle} - SPOSPL',
-                    })
+                    items_by_customer[customer].append(
+                        {
+                            "item_code": item_row.item_code,
+                            "qty": item_row.qty,
+                            "warehouse": item_row.warehouse,
+                            "rate": item_row.rate,
+                            "sales_order": row.sales_order,
+                            "warehouse": f"{self.vehicle} - SPOSPL",
+                        }
+                    )
         return items_by_customer
 
     def get_material_request_items(self):
@@ -75,32 +83,36 @@ class OrderDeliveryTrip(Document):
             for row in self.delivery_order:
                 sales_order_doc = frappe.get_doc("Sales Order", row.sales_order)
                 for item_row in sales_order_doc.items:
-                    items.append({
-                        "item_code": item_row.item_code,
-                        "qty": item_row.qty,
-                        "schedule_date": frappe.utils.nowdate(),
-                        "s_warehouse": item_row.warehouse,
-                        "t_warehouse": f'{self.vehicle} - SPOSPL',
-                        "against_sales_order": row.sales_order
-                    })
+                    items.append(
+                        {
+                            "item_code": item_row.item_code,
+                            "qty": item_row.qty,
+                            "schedule_date": frappe.utils.nowdate(),
+                            "s_warehouse": item_row.warehouse,
+                            "t_warehouse": f"{self.vehicle} - SPOSPL",
+                            "against_sales_order": row.sales_order,
+                        }
+                    )
         return items
 
-
     def validate(self):
-        graceWeight = frappe.db.get_single_value("Logistics Settings", "grace_vehicle_capacity")
+        graceWeight = frappe.db.get_single_value(
+            "Logistics Settings", "grace_vehicle_capacity"
+        )
         vehicle_capacity = self.vehicle_capacity
         total_net_capacity = graceWeight + vehicle_capacity
         total_distance = 0
         for items in self.delivery_order:
             total_distance += items.get("distance")
-            aggregated_net_capacity = 0 
+            aggregated_net_capacity = 0
             aggregated_net_capacity += items.get("item_weight")
             if aggregated_net_capacity > total_net_capacity:
-                frappe.throw(f"Net Weight exceeds the vehicle capacity. Please recheck the item weights.")
+                frappe.throw(
+                    f"Net Weight exceeds the vehicle capacity. Please recheck the item weights."
+                )
             else:
                 pass
         self.total_estimated_distance = total_distance
-
 
 
 @frappe.whitelist()
@@ -116,10 +128,25 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
         target_doc.customer_contact = source_parent.contact_display
         target_doc.grand_total = source_parent.grand_total
         target_doc.item_weight = source_parent.total_net_weight
-        target_doc.lng = frappe.db.get_value("Customer", {"customer_name" : source_parent.customer}, "custom_longitude") or 0
-        target_doc.lat = frappe.db.get_value("Customer", {"customer_name" : source_parent.customer}, "custom_latitude") or 0
-        target_doc.distance = fetchDistance(origin=warehouseCoords, destination=customerCoords)
+        target_doc.lng = (
+            frappe.db.get_value(
+                "Customer",
+                {"customer_name": source_parent.customer},
+                "custom_longitude",
+            )
+            or 0
+        )
+        target_doc.lat = (
+            frappe.db.get_value(
+                "Customer", {"customer_name": source_parent.customer}, "custom_latitude"
+            )
+            or 0
+        )
+        target_doc.distance = fetchDistance(
+            origin=warehouseCoords, destination=customerCoords
+        )
         delivery_notes.append(target_doc.delivery_order)
+
     delivery_notes = []
     doclist = get_mapped_doc(
         "Sales Order",
@@ -139,6 +166,7 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
         target_doc,
     )
     return doclist
+
 
 # fetch distance between lat , lng
 def fetchDistance(origin, destination):
