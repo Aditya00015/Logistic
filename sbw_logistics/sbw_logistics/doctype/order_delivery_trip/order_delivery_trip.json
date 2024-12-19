@@ -1,0 +1,195 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2024-12-17 14:59:01.746192",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_bxr3",
+  "company",
+  "column_break_vzft",
+  "warehouse",
+  "delivery_details_section",
+  "driver",
+  "driver_name",
+  "driver_email",
+  "driver_address",
+  "total_estimated_distance",
+  "distance_uom",
+  "column_break_vjei",
+  "vehicle",
+  "vehicle_capacity",
+  "departure_time",
+  "employee",
+  "delivery_stops_section",
+  "delivery_order",
+  "section_break_vqiy",
+  "select_zkks",
+  "column_break_zhim",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_bxr3",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Order Delivery Trip",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company"
+  },
+  {
+   "fieldname": "delivery_details_section",
+   "fieldtype": "Section Break",
+   "label": "Delivery Details"
+  },
+  {
+   "fieldname": "driver",
+   "fieldtype": "Link",
+   "label": "Driver",
+   "options": "Driver"
+  },
+  {
+   "fetch_from": "driver.address",
+   "fieldname": "driver_address",
+   "fieldtype": "Link",
+   "label": "Driver Address",
+   "options": "Address"
+  },
+  {
+   "fieldname": "column_break_vjei",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vehicle",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Vehicle",
+   "options": "Vehicle",
+   "reqd": 1
+  },
+  {
+   "fieldname": "departure_time",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Departure Time"
+  },
+  {
+   "fieldname": "delivery_stops_section",
+   "fieldtype": "Section Break",
+   "label": "Delivery Orders"
+  },
+  {
+   "fieldname": "section_break_vqiy",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "select_zkks",
+   "fieldtype": "Select",
+   "options": "Draft\nScheduled\nIn Transit\nCompleted\nCancelled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_zhim",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "driver.full_name",
+   "fieldname": "driver_name",
+   "fieldtype": "Data",
+   "label": "Driver Name",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "driver.employee",
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.total_distance",
+   "fetch_from": "driver.employee",
+   "fieldname": "driver_email",
+   "fieldtype": "Data",
+   "label": "Driver Email",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_estimated_distance",
+   "fieldtype": "Float",
+   "label": "Total Estimated Distance",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.total_distance",
+   "fieldname": "distance_uom",
+   "fieldtype": "Link",
+   "label": "Distance UOM",
+   "options": "UOM",
+   "read_only": 1
+  },
+  {
+   "fieldname": "delivery_order",
+   "fieldtype": "Table",
+   "label": "Delivery Order",
+   "options": "Delivery Order"
+  },
+  {
+   "fetch_from": "vehicle.custom_vehicle_capacity_",
+   "fieldname": "vehicle_capacity",
+   "fieldtype": "Data",
+   "label": "Vehicle Capacity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_vzft",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Warehouse"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2024-12-18 12:45:57.696216",
+ "modified_by": "Administrator",
+ "module": "Sbw Logistics",
+ "name": "Order Delivery Trip",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

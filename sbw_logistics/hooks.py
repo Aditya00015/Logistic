@@ -44,7 +44,11 @@ app_license = "mit"
 
 # include js in doctype views
 # doctype_js = {"doctype" : "public/js/doctype.js"}
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
+doctype_js = {"Vehicle" : "public/js/vehicle.js", "Warehouse": "public/js/customWarehouse.js", 
+              "Sales Order": "public/js/salesOrder.js",
+              }
+
+# doctype_list_js = {"Warehouse": "public/js/customWarehouse.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -129,9 +133,10 @@ app_license = "mit"
 # ---------------
 # Override standard doctype classes
 
-# override_doctype_class = {
-# 	"ToDo": "custom_app.overrides.CustomToDo"
-# }
+override_doctype_class = {
+    "Sales Order": "sbw_logistics.public.py.salesOrder.customSalesOrder",
+    "Warehouse": "sbw_logistics.public.py.customWarehouse.CustomWarehouse",
+}
 
 # Document Events
 # ---------------
@@ -144,6 +149,12 @@ app_license = "mit"
 # 		"on_trash": "method"
 # 	}
 # }
+doc_events = {
+    "Vehicle": {
+        "on_update": "sbw_logistics.public.py.vehical.enqueue_warehouse_creation",
+    }
+}
+
 
 # Scheduled Tasks
 # ---------------
@@ -241,4 +252,3 @@ app_license = "mit"
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
-

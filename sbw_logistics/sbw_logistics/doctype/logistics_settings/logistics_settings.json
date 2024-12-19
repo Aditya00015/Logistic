@@ -1,0 +1,46 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2024-12-16 11:37:07.514199",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "hours_until_delivery",
+  "grace_vehicle_capacity"
+ ],
+ "fields": [
+  {
+   "fieldname": "hours_until_delivery",
+   "fieldtype": "Int",
+   "label": "Hours Until Delivery"
+  },
+  {
+   "fieldname": "grace_vehicle_capacity",
+   "fieldtype": "Int",
+   "label": "Grace Vehicle Capacity"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2024-12-18 10:41:11.140635",
+ "modified_by": "Administrator",
+ "module": "Sbw Logistics",
+ "name": "Logistics Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
