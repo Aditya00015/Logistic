@@ -118,8 +118,9 @@ class OrderDeliveryTrip(Document):
 @frappe.whitelist()
 def fetch_sales_order(source_name, target_doc=None, kwargs=None):
     def update_stop_details(source_doc, target_doc, source_parent):
-        warehouseCoords = f"{frappe.db.get_value("Warehouse", {"name" : source_parent.set_warehouse}, 'custom_latitude') or 0}, {frappe.db.get_value("Warehouse", {"name" : source_parent.set_warehouse}, 'custom_longitude') or 0}"
-        customerCoords = f"{frappe.db.get_value("Customer", {"customer_name" : source_parent.customer}, 'custom_latitude') or 0}, {frappe.db.get_value("Customer", {"customer_name" : source_parent.customer}, 'custom_longitude') or 0}"
+        warehouseCoords = f"{frappe.db.get_value('Warehouse', {'name': source_parent.set_warehouse}, 'custom_latitude') or 0}, {frappe.db.get_value('Warehouse', {'name': source_parent.set_warehouse}, 'custom_longitude') or 0}"
+        customerCoords = f"{frappe.db.get_value('Customer', {'customer_name': source_parent.customer}, 'custom_latitude') or 0}, {frappe.db.get_value('Customer', {'customer_name': source_parent.customer}, 'custom_longitude') or 0}"
+        
         target_doc.sales_order = source_name
         target_doc.customer = source_parent.customer
         target_doc.address = source_parent.shipping_address_name
@@ -130,9 +131,7 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
         target_doc.item_weight = source_parent.total_net_weight
         target_doc.lng = (
             frappe.db.get_value(
-                "Customer",
-                {"customer_name": source_parent.customer},
-                "custom_longitude",
+                "Customer", {"customer_name": source_parent.customer}, "custom_longitude"
             )
             or 0
         )
@@ -145,7 +144,9 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
         target_doc.distance = fetchDistance(
             origin=warehouseCoords, destination=customerCoords
         )
-        delivery_notes.append(target_doc.delivery_order)
+        # Correctly handle delivery_notes
+        if source_parent.name not in delivery_notes:
+            delivery_notes.append(source_parent.name)
 
     delivery_notes = []
     doclist = get_mapped_doc(
@@ -166,6 +167,7 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
         target_doc,
     )
     return doclist
+
 
 
 # fetch distance between lat , lng
