@@ -151,7 +151,7 @@ override_doctype_class = {
 # }
 doc_events = {
     "Vehicle": {
-        "on_update": "sbw_logistics.public.py.vehical.enqueue_warehouse_creation",
+        "after_insert": "sbw_logistics.public.py.vehicle.enqueue_warehouse_creation",
     }
 }
 

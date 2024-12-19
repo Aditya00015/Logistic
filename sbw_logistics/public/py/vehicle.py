@@ -25,7 +25,7 @@ def create_warehouse_async(vehicle_name, company,custom_warehouse_type=None):
 def enqueue_warehouse_creation(doc, method):
     if doc.custom_for_delivery == 1:
         frappe.enqueue(
-            'sbw_logistics.public.py.vehical.create_warehouse_async',
+            'sbw_logistics.public.py.vehicle.create_warehouse_async',
             vehicle_name=doc.name,
             company=doc.custom_company,
             custom_warehouse_type=doc.custom_warehouse_type,
