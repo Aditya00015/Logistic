@@ -39,6 +39,8 @@ class customSalesOrder(SalesOrder):
 
     def validate(self):
         customerGroup = get_party_details(self.customer).get("customer_group")
+        if not self.shipping_address_name:
+            frappe.throw("Shipping address is not specified.")
         customerCoords = f"{frappe.db.get_value('Customer', {'customer_name': self.customer}, 'custom_latitude')},{frappe.db.get_value('Customer', {'customer_name': self.customer}, 'custom_longitude')}"
         customerCity = frappe.get_doc("Address", self.shipping_address_name).get("city")
         warehouses = frappe.get_list(
@@ -46,7 +48,7 @@ class customSalesOrder(SalesOrder):
             filters={
                 "warehouse_type": ["not in", ["Transit", "Manufacturing"]],
                 "company": self.company,
-                "city": customerCity
+                "city": customerCity,
             },
             fields=["name"],
         )
@@ -59,29 +61,29 @@ class customSalesOrder(SalesOrder):
                     filters={"item_code": item.item_code},
                     fields=["warehouse", "actual_qty"],
                 )
-
                 item_warehouses_map[item.item_code] = {
                     warehouse["warehouse"]
                     for warehouse in linked_warehouses
                     if warehouse["warehouse"] in valid_warehouses and warehouse["actual_qty"] >= item.get("qty")
                 }
-            common_warehouses = list(set.intersection(*item_warehouses_map.values()))
-            if common_warehouses:
-                finalWarehousedata = [
-                    {
-                        "warehouse_name": data,
-                        "custom_latitude": frappe.db.get_value("Warehouse", {"name": data}, "custom_latitude") or 0,
-                        "custom_longitude": frappe.db.get_value("Warehouse", {"name": data}, "custom_longitude") or 0,
-                    }
-                    for data in common_warehouses
-                ]
-                if nearestWarehouse(warehouses=finalWarehousedata, origins=customerCoords) is not None:
+            if item_warehouses_map:
+                common_warehouses = list(set.intersection(*item_warehouses_map.values()))
+                if common_warehouses:
+                    finalWarehousedata = [
+                        {
+                            "warehouse_name": data,
+                            "custom_latitude": frappe.db.get_value("Warehouse", {"name": data}, "custom_latitude") or 0,
+                            "custom_longitude": frappe.db.get_value("Warehouse", {"name": data}, "custom_longitude") or 0,
+                        }
+                        for data in common_warehouses
+                    ]
                     self.set_warehouse = nearestWarehouse(warehouses=finalWarehousedata, origins=customerCoords)
-            if not common_warehouses:
-                self.set_warehouse = None 
-                frappe.throw("No warehouse in the customer's city has the required items.")
+                else:
+                    self.set_warehouse = None
+                    frappe.throw("No warehouse in the customer's city has the required items.")
         else:
             pass
+
         
 
 # Helper Function
@@ -99,19 +101,29 @@ def nearestWarehouse(warehouses, origins):
         if latitude and longitude:
             destinations.append(f"{latitude},{longitude}")
             warehouse_names.append(warehouse_name)
+    if not destinations:
+        return None  
     formatted_destinations = "|".join(destinations)
     Params = {
         "origins": origins,
         "destinations": formatted_destinations,
         "api_key": API_KEY,
     }
-    apiResponse = requests.get(url=API_URL, params=Params).json()
-    if apiResponse.get("status") == "BAD_REQUEST":
-        return frappe.throw(f"{apiResponse.get('reason')}")
-    responseData = apiResponse.get("rows")[0]["elements"]
-    for i, data in enumerate(responseData):
-        distance = data.get("distance")
-        if distance and distance < shortest_distance:
-            shortest_distance = distance
-            nearest_warehouse = warehouse_names[i]
+    try:
+        apiResponse = requests.get(url=API_URL, params=Params).json()
+        if apiResponse.get("status") == "BAD_REQUEST":
+            frappe.throw(f"{apiResponse.get('reason')}")
+        rows = apiResponse.get("rows", [])
+        if not rows or not rows[0].get("elements"):
+            frappe.throw("Invalid response from distance matrix API.")
+        responseData = rows[0]["elements"]
+        for i, data in enumerate(responseData):
+            distance = data.get("distance")
+            if distance and distance < shortest_distance:
+                shortest_distance = distance
+                nearest_warehouse = warehouse_names[i]
+    except Exception as e:
+        frappe.log_error(f"API Error: {str(e)}", "Nearest Warehouse Error")
+        frappe.throw("Error while fetching nearest warehouse.")
     return nearest_warehouse
+
