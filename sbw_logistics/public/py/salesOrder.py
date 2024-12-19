@@ -30,7 +30,7 @@ class customSalesOrder(SalesOrder):
 
         if customerGroup in ["Super Stockist", "C & F Agent"]:
             response["filters"] = {
-                "warehouse_type": ["not in", ["Transit", "Manufacturing"]],
+                "warehouse_type": ["in", ["Transit", "Manufacturing"]],
             }
         if self.company:
             response["filters"]["company"] = self.company
