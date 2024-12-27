@@ -6,6 +6,21 @@ from erpnext.accounts.party import get_party_details
 
 class customSalesOrder(SalesOrder):
 
+    @frappe.whitelist()
+    def updateAdvanceHistory(self):
+        existing_payment_entries = frappe.get_list(
+            "Cash Collection", filters={"reference_name": self.name}, fields=["*"]
+        )
+        if existing_payment_entries:
+            self.custom_advance_payment_entry = []
+            for entry in existing_payment_entries:
+                row = self.append("custom_advance_payment_entry", {})
+                row.sales_person = entry.get("sales_person")
+                row.advance_entry = entry.get("name")
+                row.amount = entry.get("advance_amount")
+        else:
+            pass
+
     def on_submit(self):
         self.custom_submission_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         hoursUntilDelivery = (
@@ -64,27 +79,40 @@ class customSalesOrder(SalesOrder):
                 item_warehouses_map[item.item_code] = {
                     warehouse["warehouse"]
                     for warehouse in linked_warehouses
-                    if warehouse["warehouse"] in valid_warehouses and warehouse["actual_qty"] >= item.get("qty")
+                    if warehouse["warehouse"] in valid_warehouses
+                    and warehouse["actual_qty"] >= item.get("qty")
                 }
             if item_warehouses_map:
-                common_warehouses = list(set.intersection(*item_warehouses_map.values()))
+                common_warehouses = list(
+                    set.intersection(*item_warehouses_map.values())
+                )
                 if common_warehouses:
                     finalWarehousedata = [
                         {
                             "warehouse_name": data,
-                            "custom_latitude": frappe.db.get_value("Warehouse", {"name": data}, "custom_latitude") or 0,
-                            "custom_longitude": frappe.db.get_value("Warehouse", {"name": data}, "custom_longitude") or 0,
+                            "custom_latitude": frappe.db.get_value(
+                                "Warehouse", {"name": data}, "custom_latitude"
+                            )
+                            or 0,
+                            "custom_longitude": frappe.db.get_value(
+                                "Warehouse", {"name": data}, "custom_longitude"
+                            )
+                            or 0,
                         }
                         for data in common_warehouses
                     ]
-                    self.set_warehouse = nearestWarehouse(warehouses=finalWarehousedata, origins=customerCoords)
+                    self.set_warehouse = nearestWarehouse(
+                        warehouses=finalWarehousedata, origins=customerCoords
+                    )
                 else:
                     self.set_warehouse = None
-                    frappe.throw("No warehouse in the customer's city has the required items.")
+                    frappe.throw(
+                        "No warehouse in the customer's city has the required items."
+                    )
         else:
             pass
+        # self.manage_advance_entry()
 
-        
 
 # Helper Function
 def nearestWarehouse(warehouses, origins):
@@ -102,7 +130,7 @@ def nearestWarehouse(warehouses, origins):
             destinations.append(f"{latitude},{longitude}")
             warehouse_names.append(warehouse_name)
     if not destinations:
-        return None  
+        return None
     formatted_destinations = "|".join(destinations)
     Params = {
         "origins": origins,
@@ -124,6 +152,101 @@ def nearestWarehouse(warehouses, origins):
                 nearest_warehouse = warehouse_names[i]
     except Exception as e:
         frappe.log_error(f"API Error: {str(e)}", "Nearest Warehouse Error")
-        frappe.throw("Error while fetching nearest warehouse.")
+        frappe.msgprint("Error while fetching nearest warehouse.")
     return nearest_warehouse
 
+
+# Create Cash Collection
+@frappe.whitelist()
+def create_advance_entry(
+    doctype=None,
+    name=None,
+    sales_person=None,
+    grand_total=None,
+    customer=None,
+    mode_of_payment=None,
+    advance_amount=None,
+    customer_name = None,
+):
+   
+    if int(advance_amount) > int(grand_total):
+        frappe.throw("Advance amount cannot be greater than grand total.")
+    process_advance_entry(
+        doctype=doctype,
+        name=name,
+        sales_person=sales_person,
+        grand_total=grand_total,
+        customer=customer,
+        mode_of_payment=mode_of_payment,
+        advance_amount=advance_amount,
+        customer_name = customer_name,
+               
+    )
+   
+def process_advance_entry(
+    doctype, name, sales_person, grand_total, customer, mode_of_payment, advance_amount,customer_name
+):
+    existing_advance_entries = frappe.get_list(
+        "Cash Collection",
+        filters={"link_doctype": doctype, "reference_name": name},
+        fields=["name"],
+    )
+    if existing_advance_entries:
+        advance_entry = frappe.get_doc(
+            "Cash Collection", existing_advance_entries[0].get("name")
+        )
+        if advance_entry.get("advance_entry_history"):
+            advance_entry.append(
+                "advance_entry_history",
+                {
+                    "reference_doctype": doctype,
+                    "reference_name": name,
+                    "mode_of_payment": mode_of_payment,
+                    "transaction_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "amount": int(advance_amount) 
+                },
+            )
+            try:
+                advance_entry.save()
+                frappe.logger().info(f"Cash Collection updated for {name}.")
+            except Exception as e:
+                frappe.logger().error(f"Error updating Cash Collection: {str(e)}")
+                frappe.throw(f"An error occurred: {str(e)}")
+            return
+
+    advance_entry = frappe.new_doc("Cash Collection")
+    advance_entry.update(
+        {
+            "link_doctype": doctype,
+            "reference_name": name,
+            "grand_total": grand_total,
+            "advance_amount": advance_amount,
+            "party_type": "Customer",
+            "party":customer,
+            "party_name":customer_name,
+            "sales_person":sales_person
+            
+        }
+    )
+    advance_entry.append(
+        "advance_entry_history",
+        {
+            "reference_doctype": doctype,
+            "reference_name": name,
+            "mode_of_payment": mode_of_payment,
+            "transaction_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "amount": advance_amount,
+        },
+    )
+    try:
+        advance_entry.insert()
+        frappe.logger().info(f"Cash Collection created for {name}.")
+    except Exception as e:
+        frappe.logger().error(f"Error creating Cash Collection: {str(e)}")
+        frappe.throw(f"An error occurred: {str(e)}")
+
+
+@frappe.whitelist()
+def get_advance_details(name):
+    advance_collection=frappe.get_doc("Cash Collection",{"reference_name":name})
+    return advance_collection.advance_amount

@@ -1,6 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
+ "autoname": "format:ODT-{state_alias}-{MM}-{FY}-{######}",
  "creation": "2024-12-17 14:59:01.746192",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -9,6 +10,8 @@
   "company",
   "column_break_vzft",
   "warehouse",
+  "warehouse_state",
+  "state_alias",
   "delivery_details_section",
   "driver",
   "driver_name",
@@ -164,15 +167,31 @@
    "fieldtype": "Link",
    "label": "Warehouse",
    "options": "Warehouse"
+  },
+  {
+   "fetch_from": "warehouse.state",
+   "fieldname": "warehouse_state",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Warehouse State",
+   "read_only": 1
+  },
+  {
+   "fieldname": "state_alias",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "State Alias",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2024-12-18 12:45:57.696216",
+ "modified": "2024-12-24 18:08:02.593047",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Order Delivery Trip",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {

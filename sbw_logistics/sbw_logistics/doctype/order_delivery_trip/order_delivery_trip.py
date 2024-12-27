@@ -5,7 +5,8 @@ from frappe.model.mapper import get_mapped_doc
 
 
 class OrderDeliveryTrip(Document):
-    def on_update(self):
+   
+    def on_submit(self):
         self.departure_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         self.db_set("departure_time", self.departure_time)
         self.create_material_request()
@@ -21,11 +22,8 @@ class OrderDeliveryTrip(Document):
                     "items": self.get_material_request_items(),
                 }
             )
-
             material_request.insert()
             material_request.submit()
-
-            print(f"Material Request '{material_request.name}' created successfully.")
         except Exception as e:
             frappe.log_error(frappe.get_traceback(), "Material Request Creation Failed")
             frappe.throw(f"Failed to create Material Request: {str(e)}")
@@ -43,10 +41,7 @@ class OrderDeliveryTrip(Document):
                         "vehicle": self.vehicle,
                     }
                 )
-
                 delivery_note.insert()
-                # delivery_note.submit()
-
                 frappe.msgprint(
                     f"Delivery Note '{delivery_note.name}' created for customer '{customer}' successfully."
                 )
@@ -69,7 +64,6 @@ class OrderDeliveryTrip(Document):
                         {
                             "item_code": item_row.item_code,
                             "qty": item_row.qty,
-                            "warehouse": item_row.warehouse,
                             "rate": item_row.rate,
                             "sales_order": row.sales_order,
                             "warehouse": f"{self.vehicle} - SPOSPL",
@@ -88,7 +82,7 @@ class OrderDeliveryTrip(Document):
                             "item_code": item_row.item_code,
                             "qty": item_row.qty,
                             "schedule_date": frappe.utils.nowdate(),
-                            "s_warehouse": item_row.warehouse,
+                            "s_warehouse": sales_order_doc.set_warehouse,
                             "t_warehouse": f"{self.vehicle} - SPOSPL",
                             "against_sales_order": row.sales_order,
                         }
@@ -100,7 +94,7 @@ class OrderDeliveryTrip(Document):
             "Logistics Settings", "grace_vehicle_capacity"
         )
         vehicle_capacity = self.vehicle_capacity
-        total_net_capacity = graceWeight + vehicle_capacity
+        total_net_capacity = int(graceWeight) + int(vehicle_capacity)
         total_distance = 0
         for items in self.delivery_order:
             total_distance += items.get("distance")
@@ -120,7 +114,7 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
     def update_stop_details(source_doc, target_doc, source_parent):
         warehouseCoords = f"{frappe.db.get_value('Warehouse', {'name': source_parent.set_warehouse}, 'custom_latitude') or 0}, {frappe.db.get_value('Warehouse', {'name': source_parent.set_warehouse}, 'custom_longitude') or 0}"
         customerCoords = f"{frappe.db.get_value('Customer', {'customer_name': source_parent.customer}, 'custom_latitude') or 0}, {frappe.db.get_value('Customer', {'customer_name': source_parent.customer}, 'custom_longitude') or 0}"
-        
+
         target_doc.sales_order = source_name
         target_doc.customer = source_parent.customer
         target_doc.address = source_parent.shipping_address_name
@@ -131,7 +125,9 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
         target_doc.item_weight = source_parent.total_net_weight
         target_doc.lng = (
             frappe.db.get_value(
-                "Customer", {"customer_name": source_parent.customer}, "custom_longitude"
+                "Customer",
+                {"customer_name": source_parent.customer},
+                "custom_longitude",
             )
             or 0
         )
@@ -167,7 +163,6 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
         target_doc,
     )
     return doclist
-
 
 
 # fetch distance between lat , lng

@@ -1,0 +1,93 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2024-12-23 11:56:13.759660",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "reference_doctype",
+  "credit_limit",
+  "used_limit",
+  "column_break_khnv",
+  "reference_name",
+  "valid_till",
+  "remaining_limit",
+  "section_break_fpfw",
+  "credit_limit_history"
+ ],
+ "fields": [
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "label": "Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "column_break_khnv",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Reference Name",
+   "options": "reference_doctype"
+  },
+  {
+   "fieldname": "credit_limit",
+   "fieldtype": "Int",
+   "label": "Credit Limit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_fpfw",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "credit_limit_history",
+   "fieldtype": "Table",
+   "label": "Credit Limit History",
+   "options": "Credit Limit History"
+  },
+  {
+   "fieldname": "used_limit",
+   "fieldtype": "Int",
+   "label": "Used Limit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "valid_till",
+   "fieldtype": "Date",
+   "label": "Valid Till"
+  },
+  {
+   "fieldname": "remaining_limit",
+   "fieldtype": "Int",
+   "label": "Remaining Limit",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2024-12-27 11:20:26.381129",
+ "modified_by": "Administrator",
+ "module": "Sbw Logistics",
+ "name": "Credit Limit",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

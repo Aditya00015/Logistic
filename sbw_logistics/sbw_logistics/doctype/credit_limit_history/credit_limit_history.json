@@ -1,0 +1,78 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2024-12-25 11:33:43.582840",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "type",
+  "previous_credit_limit",
+  "assigned_date",
+  "sales_person",
+  "driver",
+  "customer",
+  "transfer_limit",
+  "column_break_breg"
+ ],
+ "fields": [
+  {
+   "fieldname": "previous_credit_limit",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Previous Credit Limit"
+  },
+  {
+   "fieldname": "assigned_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Assigned Date"
+  },
+  {
+   "fieldname": "type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Type",
+   "options": "\nRequested\nTransferred"
+  },
+  {
+   "fieldname": "sales_person",
+   "fieldtype": "Link",
+   "label": "Sales Person",
+   "options": "Sales Person"
+  },
+  {
+   "fieldname": "driver",
+   "fieldtype": "Link",
+   "label": "Driver",
+   "options": "Driver"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer"
+  },
+  {
+   "fieldname": "transfer_limit",
+   "fieldtype": "Int",
+   "label": "Transfer Limit"
+  },
+  {
+   "fieldname": "column_break_breg",
+   "fieldtype": "Column Break"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2024-12-25 16:02:09.197790",
+ "modified_by": "Administrator",
+ "module": "Sbw Logistics",
+ "name": "Credit Limit History",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

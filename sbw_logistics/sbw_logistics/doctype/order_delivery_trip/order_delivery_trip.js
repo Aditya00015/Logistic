@@ -1,5 +1,46 @@
 // Copyright (c) 2024, Sanskar Technolab and contributors
 // For license information, please see license.txt
+const subdivisionMap = {
+	"AN": "Andaman and Nicobar Islands",
+	"AP": "Andhra Pradesh",
+	"AR": "Arunachal Pradesh",
+	"AS": "Assam",
+	"BR": "Bihar",
+	"CG": "Chhattisgarh",
+	"CH": "Chandigarh",
+	"DH": "Dadra and Nagar Haveli and Daman and Diu",
+	"DL": "Delhi",
+	"GA": "Goa",
+	"GJ": "Gujarat",
+	"HP": "Himachal Pradesh",
+	"HR": "Haryana",
+	"JH": "Jharkhand",
+	"JK": "Jammu and Kashmir",
+	"KA": "Karnataka",
+	"KL": "Kerala",
+	"LA": "Ladakh",
+	"LD": "Lakshadweep",
+	"MH": "Maharashtra",
+	"ML": "Meghalaya",
+	"MN": "Manipur",
+	"MP": "Madhya Pradesh",
+	"MZ": "Mizoram",
+	"NL": "Nagaland",
+	"OD": "Odisha",
+	"PB": "Punjab",
+	"PY": "Puducherry",
+	"RJ": "Rajasthan",
+	"SK": "Sikkim",
+	"TN": "Tamil Nadu",
+	"TR": "Tripura",
+	"TS": "Telangana",
+	"UK": "Uttarakhand",
+	"UP": "Uttar Pradesh",
+	"WB": "West Bengal"
+};
+
+
+
 
 frappe.ui.form.on("Order Delivery Trip", {
 	refresh(frm) {
@@ -39,5 +80,25 @@ frappe.ui.form.on("Order Delivery Trip", {
 				};
 			})
 		}
+	},
+	warehouse_state(frm) {
+		let abbreviation = null;
+		for (let [abbr, state_name] of Object.entries(subdivisionMap)) {
+			if (state_name === frm.doc.warehouse_state) {
+				abbreviation = abbr;
+				break;
+			}
+		}
+		if (abbreviation) {
+			frm.set_value("state_alias", abbreviation);
+			frm.refresh_field("state_alias");
+		} else {
+			frappe.msgprint({
+				title: __('Error'),
+				message: __('State not found in the map'),
+				indicator: 'red'
+			});
+		}
 	}
+
 });

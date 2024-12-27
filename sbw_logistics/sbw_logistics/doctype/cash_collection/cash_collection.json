@@ -1,0 +1,129 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "format:ADE-{MM}-{FY}-{######}",
+ "creation": "2024-12-24 10:54:22.086327",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "link_doctype",
+  "grand_total",
+  "payment_type",
+  "party_type",
+  "party",
+  "party_name",
+  "column_break_ajsy",
+  "reference_name",
+  "advance_amount",
+  "amended_from",
+  "paid_to",
+  "receiver",
+  "employee_id",
+  "section_break_ynzu",
+  "advance_entry_history"
+ ],
+ "fields": [
+  {
+   "fieldname": "link_doctype",
+   "fieldtype": "Link",
+   "label": "Link Doctype",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "column_break_ajsy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "advance_amount",
+   "fieldtype": "Int",
+   "label": "Total Advance Amount"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Cash Collection",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Reference Name",
+   "options": "link_doctype"
+  },
+  {
+   "fieldname": "section_break_ynzu",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "advance_entry_history",
+   "fieldtype": "Table",
+   "label": "Advance Entry History",
+   "options": "Advance Entry History"
+  },
+  {
+   "fieldname": "grand_total",
+   "fieldtype": "Data",
+   "label": "Grand Total",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:in_list([\"Receive\", \"Pay\"], doc.payment_type) && doc.docstatus==0",
+   "fieldname": "party_type",
+   "fieldtype": "Link",
+   "label": "Party Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "party",
+   "fieldtype": "Dynamic Link",
+   "label": "Party",
+   "options": "party_type"
+  },
+  {
+   "fieldname": "party_name",
+   "fieldtype": "Data",
+   "label": "Party Name"
+  },
+  {
+   "fieldname": "payment_type",
+   "fieldtype": "Select",
+   "label": "payment_type",
+   "options": "Receive\nPay\nInternal Transfer"
+  },
+  {
+   "depends_on": "eval:in_list([\"Receive\", \"Pay\"], doc.payment_type) && doc.docstatus==0",
+   "fieldname": "paid_to",
+   "fieldtype": "Link",
+   "label": "Paid To",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "employee_id",
+   "fieldtype": "Data",
+   "label": "Employee ID"
+  },
+  {
+   "fieldname": "receiver",
+   "fieldtype": "Dynamic Link",
+   "label": "Receiver",
+   "options": "paid_to"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2024-12-27 11:53:44.278989",
+ "modified_by": "Administrator",
+ "module": "Sbw Logistics",
+ "name": "Cash Collection",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
