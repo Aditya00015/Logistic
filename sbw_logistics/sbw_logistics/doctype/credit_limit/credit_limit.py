@@ -13,9 +13,14 @@ class CreditLimit(Document):
         self.totalRemaininglimt()
 
     def totalRemaininglimt(self):
-        difference = int(self.credit_limit) - int(self.used_limit)
-        self.db_set("remaining_limit",difference )
-        frappe.msgprint(f"Remaining Limit: {difference}")
+        used_limit = int(self.used_limit) if self.used_limit else 0
+        
+        difference = int(self.credit_limit) - used_limit
+        
+        self.db_set("remaining_limit", difference)
+        
+        # frappe.msgprint(f"Remaining Limit: {difference}")
+
 
 
 		# pass

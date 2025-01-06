@@ -1,0 +1,32 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-01-03 16:27:03.616221",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "reference_docname"
+ ],
+ "fields": [
+  {
+   "fieldname": "reference_docname",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Reference Docname",
+   "options": "Delivery Note"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2025-01-03 16:27:41.082133",
+ "modified_by": "Administrator",
+ "module": "Sbw Logistics",
+ "name": "Delivery Notes History",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

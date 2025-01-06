@@ -11,15 +11,15 @@ class customSalesOrder(SalesOrder):
         existing_payment_entries = frappe.get_list(
             "Cash Collection", filters={"reference_name": self.name}, fields=["*"]
         )
-        if existing_payment_entries:
-            self.custom_advance_payment_entry = []
-            for entry in existing_payment_entries:
-                row = self.append("custom_advance_payment_entry", {})
-                row.sales_person = entry.get("sales_person")
-                row.advance_entry = entry.get("name")
-                row.amount = entry.get("advance_amount")
-        else:
-            pass
+        # if existing_payment_entries:
+        #     self.custom_advance_payment_entry = []
+        #     for entry in existing_payment_entries:
+        #         row = self.append("custom_advance_payment_entry", {})
+        #         row.sales_person = entry.get("sales_person")
+        #         row.advance_entry = entry.get("name")
+        #         row.amount = entry.get("advance_amount")
+        # else:
+        #     pass
 
     def on_submit(self):
         self.custom_submission_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -56,7 +56,7 @@ class customSalesOrder(SalesOrder):
         customerGroup = get_party_details(self.customer).get("customer_group")
         if not self.shipping_address_name:
             frappe.throw("Shipping address is not specified.")
-        customerCoords = f"{frappe.db.get_value('Customer', {'customer_name': self.customer}, 'custom_latitude')},{frappe.db.get_value('Customer', {'customer_name': self.customer}, 'custom_longitude')}"
+        customerCoords = f"{frappe.db.get_value('Customer', {'name': self.customer}, 'custom_latitude')},{frappe.db.get_value('Customer', {'name': self.customer}, 'custom_longitude')}"
         customerCity = frappe.get_doc("Address", self.shipping_address_name).get("city")
         warehouses = frappe.get_list(
             "Warehouse",
@@ -111,7 +111,7 @@ class customSalesOrder(SalesOrder):
                     )
         else:
             pass
-        # self.manage_advance_entry()
+
 
 
 # Helper Function
@@ -179,8 +179,7 @@ def create_advance_entry(
         customer=customer,
         mode_of_payment=mode_of_payment,
         advance_amount=advance_amount,
-        customer_name = customer_name,
-               
+        customer_name = customer_name,      
     )
    
 def process_advance_entry(
@@ -196,6 +195,7 @@ def process_advance_entry(
             "Cash Collection", existing_advance_entries[0].get("name")
         )
         if advance_entry.get("advance_entry_history"):
+            advance_entry.advance_amount += int(advance_amount)
             advance_entry.append(
                 "advance_entry_history",
                 {
@@ -203,7 +203,8 @@ def process_advance_entry(
                     "reference_name": name,
                     "mode_of_payment": mode_of_payment,
                     "transaction_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                    "amount": int(advance_amount) 
+                    "amount": int(advance_amount) ,
+                    
                 },
             )
             try:
@@ -213,7 +214,8 @@ def process_advance_entry(
                 frappe.logger().error(f"Error updating Cash Collection: {str(e)}")
                 frappe.throw(f"An error occurred: {str(e)}")
             return
-
+    # Else part
+    sales_person_doc=frappe.get_doc("Sales Person",sales_person)
     advance_entry = frappe.new_doc("Cash Collection")
     advance_entry.update(
         {
@@ -223,9 +225,11 @@ def process_advance_entry(
             "advance_amount": advance_amount,
             "party_type": "Customer",
             "party":customer,
+            "customer_name":customer_name,
             "party_name":customer_name,
-            "sales_person":sales_person
-            
+            "paid_to":"Sales Person",
+            "receiver":sales_person,
+            "employee_id":sales_person_doc.employee
         }
     )
     advance_entry.append(
@@ -246,7 +250,19 @@ def process_advance_entry(
         frappe.throw(f"An error occurred: {str(e)}")
 
 
+
+# To fetch the previous aggregated Advance Amount
 @frappe.whitelist()
 def get_advance_details(name):
-    advance_collection=frappe.get_doc("Cash Collection",{"reference_name":name})
-    return advance_collection.advance_amount
+    cash_collections = frappe.get_list("Cash Collection", fields=["name", "reference_name"])
+    matching_collection = next(
+        (collection for collection in cash_collections if collection.get("reference_name") == name),
+        None
+    )
+    if matching_collection:
+        advance_collection = frappe.get_doc("Cash Collection", matching_collection["name"])
+        return advance_collection.advance_amount
+    else:
+        return 0
+
+

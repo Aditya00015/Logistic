@@ -68,6 +68,7 @@ frappe.ui.form.on("Order Delivery Trip", {
 				__("Get Orders from")
 			);
 		}
+		frm.call("syncTotals").then(frm.refresh_field("delivery_order"))
 	},
 	company(frm) {
 		if (frm.doc.company.length > 0) {

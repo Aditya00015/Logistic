@@ -5,7 +5,21 @@ from frappe.model.mapper import get_mapped_doc
 
 
 class OrderDeliveryTrip(Document):
-   
+
+    @frappe.whitelist()
+    def syncTotals(self):
+        total_advance_amount = 0
+        total_billable_amount = 0
+        for salesOrder in self.delivery_order:
+            salesOrder.db_set(
+                "total_advance_amount",
+                fetchAdvanceAmount(salesOrder.get("sales_order")),
+            )
+            total_advance_amount += salesOrder.get("total_advance_amount")
+            total_billable_amount += salesOrder.get("grand_total")
+            self.db_set("total_advance_amount", total_advance_amount)
+            self.db_set("total_billable_amount", total_billable_amount)
+
     def on_submit(self):
         self.departure_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         self.db_set("departure_time", self.departure_time)
@@ -30,46 +44,37 @@ class OrderDeliveryTrip(Document):
 
     def create_delivery_notes_per_customer(self):
         try:
-            items_by_customer = self.group_items_by_customer()
-            for customer, items in items_by_customer.items():
+            for order in self.delivery_order:
+                sales_order_doc = frappe.get_doc("Sales Order", order.sales_order)
+                customer = sales_order_doc.customer
                 delivery_note = frappe.get_doc(
                     {
                         "doctype": "Delivery Note",
                         "customer": customer,
-                        "posting_date": frappe.utils.nowdate(),
-                        "items": items,
-                        "vehicle": self.vehicle,
+                        "delivery_note_type": "Sales",
                     }
                 )
+                for item in sales_order_doc.get("items"):
+                    delivery_note.append(
+                        "items",
+                        {
+                            "item_code": item.item_code,
+                            "qty": item.qty,
+                            "rate": item.rate,
+                            "warehouse": item.warehouse,
+                            "against_sales_order": sales_order_doc.get("name"),
+                            "so_detail": item.name,
+                        },
+                    )
                 delivery_note.insert()
-                frappe.msgprint(
-                    f"Delivery Note '{delivery_note.name}' created for customer '{customer}' successfully."
-                )
+                frappe.db.commit()
+                for delivery_order_row in self.delivery_order:
+                    if delivery_order_row.sales_order == sales_order_doc.name:
+                        delivery_order_row.reference_delivery_note = delivery_note.name
+            self.save()
+            frappe.db.commit()
         except Exception as e:
             frappe.log_error(frappe.get_traceback(), "Delivery Note Creation Failed")
-            frappe.throw(f"Failed to create Delivery Notes: {str(e)}")
-
-    def group_items_by_customer(self):
-        items_by_customer = {}
-        if self.delivery_order:
-            for row in self.delivery_order:
-                sales_order_doc = frappe.get_doc("Sales Order", row.sales_order)
-                customer = sales_order_doc.customer
-
-                if customer not in items_by_customer:
-                    items_by_customer[customer] = []
-
-                for item_row in sales_order_doc.items:
-                    items_by_customer[customer].append(
-                        {
-                            "item_code": item_row.item_code,
-                            "qty": item_row.qty,
-                            "rate": item_row.rate,
-                            "sales_order": row.sales_order,
-                            "warehouse": f"{self.vehicle} - SPOSPL",
-                        }
-                    )
-        return items_by_customer
 
     def get_material_request_items(self):
         items = []
@@ -90,14 +95,20 @@ class OrderDeliveryTrip(Document):
         return items
 
     def validate(self):
-        graceWeight = frappe.db.get_single_value(
+        graceWeightPercentage = frappe.db.get_single_value(
             "Logistics Settings", "grace_vehicle_capacity"
         )
         vehicle_capacity = self.vehicle_capacity
-        total_net_capacity = int(graceWeight) + int(vehicle_capacity)
+        total_net_capacity = int(vehicle_capacity) + (
+            int(vehicle_capacity) * int(graceWeightPercentage) / 100
+        )
         total_distance = 0
+        total_advance_amount = 0
+        total_billable_amount = 0
         for items in self.delivery_order:
             total_distance += items.get("distance")
+            total_advance_amount += items.get("total_advance_amount")
+            total_billable_amount += items.get("grand_total")
             aggregated_net_capacity = 0
             aggregated_net_capacity += items.get("item_weight")
             if aggregated_net_capacity > total_net_capacity:
@@ -107,15 +118,18 @@ class OrderDeliveryTrip(Document):
             else:
                 pass
         self.total_estimated_distance = total_distance
+        self.total_advance_amount = total_advance_amount
+        self.total_billable_amount = total_billable_amount
 
 
 @frappe.whitelist()
 def fetch_sales_order(source_name, target_doc=None, kwargs=None):
     def update_stop_details(source_doc, target_doc, source_parent):
         warehouseCoords = f"{frappe.db.get_value('Warehouse', {'name': source_parent.set_warehouse}, 'custom_latitude') or 0}, {frappe.db.get_value('Warehouse', {'name': source_parent.set_warehouse}, 'custom_longitude') or 0}"
-        customerCoords = f"{frappe.db.get_value('Customer', {'customer_name': source_parent.customer}, 'custom_latitude') or 0}, {frappe.db.get_value('Customer', {'customer_name': source_parent.customer}, 'custom_longitude') or 0}"
+        customerCoords = f"{frappe.db.get_value('Customer', {'name': source_parent.customer}, 'custom_latitude') or 0}, {frappe.db.get_value('Customer', {'name': source_parent.customer}, 'custom_longitude') or 0}"
 
         target_doc.sales_order = source_name
+        target_doc.total_advance_amount = fetchAdvanceAmount(source_name)
         target_doc.customer = source_parent.customer
         target_doc.address = source_parent.shipping_address_name
         target_doc.customer_address = source_parent.shipping_address
@@ -179,3 +193,20 @@ def fetchDistance(origin, destination):
         return frappe.throw(f"{apiResponse.get('reason')}")
     responseData = apiResponse.get("rows")[0].get("elements")[0].get("distance")
     return responseData
+
+
+# fetch the total advance amount
+def fetchAdvanceAmount(source_name):
+    advance_amount_record = frappe.get_list(
+        "Cash Collection",
+        filters={
+            "link_doctype": "Sales Order",
+            "reference_name": source_name,
+            "docstatus": 1,
+        },
+        fields=["advance_amount"],
+    )
+    total_advance_amount = sum(
+        [advance_amount.advance_amount for advance_amount in advance_amount_record]
+    )
+    return total_advance_amount

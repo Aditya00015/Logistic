@@ -16,14 +16,14 @@
   },
   {
    "fieldname": "grace_vehicle_capacity",
-   "fieldtype": "Int",
+   "fieldtype": "Percent",
    "label": "Grace Vehicle Capacity"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2024-12-18 10:41:11.140635",
+ "modified": "2025-01-03 15:15:46.961078",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Logistics Settings",

@@ -1,8 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
- "autoname": "format:ADE-{MM}-{FY}-{######}",
- "creation": "2024-12-24 10:54:22.086327",
+ "creation": "2024-12-27 12:28:59.974805",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -11,15 +10,16 @@
   "payment_type",
   "party_type",
   "party",
+  "customer_name",
   "party_name",
   "column_break_ajsy",
   "reference_name",
   "advance_amount",
-  "amended_from",
   "paid_to",
   "receiver",
   "employee_id",
   "section_break_ynzu",
+  "amended_from",
   "advance_entry_history"
  ],
  "fields": [
@@ -34,6 +34,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "advance_amount",
    "fieldtype": "Int",
    "label": "Total Advance Amount"
@@ -59,6 +60,7 @@
    "fieldtype": "Section Break"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "advance_entry_history",
    "fieldtype": "Table",
    "label": "Advance Entry History",
@@ -78,15 +80,11 @@
    "options": "DocType"
   },
   {
+   "depends_on": "eval:in_list([\"Receive\", \"Pay\"], doc.payment_type) && doc.docstatus==0",
    "fieldname": "party",
    "fieldtype": "Dynamic Link",
    "label": "Party",
    "options": "party_type"
-  },
-  {
-   "fieldname": "party_name",
-   "fieldtype": "Data",
-   "label": "Party Name"
   },
   {
    "fieldname": "payment_type",
@@ -111,18 +109,43 @@
    "fieldtype": "Dynamic Link",
    "label": "Receiver",
    "options": "paid_to"
+  },
+  {
+   "depends_on": "eval:in_list([\"Customer\"], doc.party_type) && doc.docstatus==0",
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer Name"
+  },
+  {
+   "depends_on": "eval:in_list([\"Sales Person\",\"Driver\",\"Supplier\"], doc.party_type) && doc.docstatus==0",
+   "fieldname": "party_name",
+   "fieldtype": "Data",
+   "label": "Party Name"
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2024-12-27 11:53:44.278989",
+ "modified": "2025-01-01 12:47:32.451500",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Cash Collection",
- "naming_rule": "Expression",
  "owner": "Administrator",
- "permissions": [],
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []
