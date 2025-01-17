@@ -12,11 +12,15 @@
   "party",
   "customer_name",
   "party_name",
+  "paid_persondoc",
+  "paid_from",
   "column_break_ajsy",
   "reference_name",
   "advance_amount",
   "paid_to",
   "receiver",
+  "cash_receiver_doc",
+  "cash_receiver_person",
   "employee_id",
   "section_break_ynzu",
   "amended_from",
@@ -73,7 +77,7 @@
    "read_only": 1
   },
   {
-   "depends_on": "eval:in_list([\"Receive\", \"Pay\"], doc.payment_type) && doc.docstatus==0",
+   "depends_on": "eval:in_list([\"Receive\", \"Pay\"], doc.payment_type)",
    "fieldname": "party_type",
    "fieldtype": "Link",
    "label": "Party Type",
@@ -105,28 +109,53 @@
    "label": "Employee ID"
   },
   {
+   "depends_on": "eval:in_list([\"Receive\", \"Pay\"], doc.payment_type) && doc.docstatus==0",
    "fieldname": "receiver",
    "fieldtype": "Dynamic Link",
    "label": "Receiver",
    "options": "paid_to"
   },
   {
-   "depends_on": "eval:in_list([\"Customer\"], doc.party_type) && doc.docstatus==0",
+   "depends_on": "eval:in_list([\"Customer\"], doc.party_type) ",
    "fieldname": "customer_name",
    "fieldtype": "Data",
    "label": "Customer Name"
   },
   {
-   "depends_on": "eval:in_list([\"Sales Person\",\"Driver\",\"Supplier\"], doc.party_type) && doc.docstatus==0",
+   "depends_on": "eval:in_list([\"Sales Person\",\"Driver\",\"Supplier\"], doc.party_type)",
    "fieldname": "party_name",
    "fieldtype": "Data",
    "label": "Party Name"
+  },
+  {
+   "fieldname": "cash_receiver_doc",
+   "fieldtype": "Link",
+   "label": "Cash Receiver Doc",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "cash_receiver_person",
+   "fieldtype": "Dynamic Link",
+   "label": "Cash Receiver Person",
+   "options": "cash_receiver_doc"
+  },
+  {
+   "fieldname": "paid_persondoc",
+   "fieldtype": "Link",
+   "label": "Paid PersonDoc",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "paid_from",
+   "fieldtype": "Dynamic Link",
+   "label": "Paid From",
+   "options": "paid_persondoc"
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-01-01 12:47:32.451500",
+ "modified": "2025-01-08 14:56:02.074512",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Cash Collection",

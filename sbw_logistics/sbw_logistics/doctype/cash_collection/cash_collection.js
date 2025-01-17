@@ -20,6 +20,15 @@ frappe.ui.form.on("Cash Collection", {
                 ['name', 'in', ['Sales Order', 'Delivery Note', 'Sales Invoice']]
             ]
         });
+        frm.add_custom_button(__('Create Cash Collection'), function () {
+            frm.call("shareAmount").then((r) => {
+                console.log("New Cash Collection record created:", r.message);
+        
+                // Open the newly created Cash Collection record in the form view
+                frappe.set_route("Form", "Cash Collection", r.message);
+            })
+        }, __("Utilities"));
+        
     },
 
     receiver: function(frm) {
