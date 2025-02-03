@@ -44,11 +44,11 @@ app_license = "mit"
 
 # include js in doctype views
 # doctype_js = {"doctype" : "public/js/doctype.js"}
-doctype_js = {
-    "Vehicle": "public/js/vehicle.js",
-    "Warehouse": "public/js/customWarehouse.js",
-    "Sales Order": "public/js/salesOrder.js",
-}
+# doctype_js = {
+#     # "Vehicle": "public/js/vehicle.js",
+#     # "Warehouse": "public/js/customWarehouse.js",
+#     # "Sales Order": "public/js/salesOrder.js",
+# }
 
 # doctype_list_js = {"Warehouse": "public/js/customWarehouse.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -136,8 +136,8 @@ doctype_js = {
 # Override standard doctype classes
 
 override_doctype_class = {
-    "Sales Order": "sbw_logistics.public.py.salesOrder.customSalesOrder",
-    "Warehouse": "sbw_logistics.public.py.customWarehouse.CustomWarehouse",
+    # "Sales Order": "sbw_logistics.public.py.salesOrder.customSalesOrder",
+    # "Warehouse": "sbw_logistics.public.py.customWarehouse.CustomWarehouse",
 }
 
 # Document Events
