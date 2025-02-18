@@ -136,7 +136,6 @@ doctype_js = {
 # Override standard doctype classes
 
 override_doctype_class = {
-
     "Sales Order": "sbw_logistics.public.py.salesOrder.customSalesOrder",
     "Warehouse": "sbw_logistics.public.py.customWarehouse.CustomWarehouse",
 }
