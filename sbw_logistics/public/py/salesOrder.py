@@ -2,24 +2,10 @@ import frappe, requests
 from datetime import datetime, timedelta
 from erpnext.selling.doctype.sales_order.sales_order import SalesOrder
 from erpnext.accounts.party import get_party_details
+from padmavati_crm.controllers.olaCreds import olaCreds
 
 
 class customSalesOrder(SalesOrder):
-
-    @frappe.whitelist()
-    def updateAdvanceHistory(self):
-        existing_payment_entries = frappe.get_list(
-            "Cash Collection", filters={"reference_name": self.name}, fields=["*"]
-        )
-        # if existing_payment_entries:
-        #     self.custom_advance_payment_entry = []
-        #     for entry in existing_payment_entries:
-        #         row = self.append("custom_advance_payment_entry", {})
-        #         row.sales_person = entry.get("sales_person")
-        #         row.advance_entry = entry.get("name")
-        #         row.amount = entry.get("advance_amount")
-        # else:
-        #     pass
 
     def on_submit(self):
         self.custom_submission_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -36,27 +22,22 @@ class customSalesOrder(SalesOrder):
         self.db_set("custom_submission_date", self.custom_submission_date)
         super().on_submit()
 
-    @frappe.whitelist()
-    def customerBasedWarehouse(self):
-        response = {"filters": {}}
-        customerGroup = get_party_details(self.customer).get("customer_group")
-        if customerGroup is None:
-            frappe.throw(f"{self.customer} doesn`t belong to any customer group!")
-
-        if customerGroup in ["Super Stockist", "C & F Agent"]:
-            response["filters"] = {
-                "warehouse_type": ["in", ["Transit", "Manufacturing"]],
-            }
-        if self.company:
-            response["filters"]["company"] = self.company
-
-        return response if response["filters"] else None
-
     def validate(self):
         customerGroup = get_party_details(self.customer).get("customer_group")
+        logisticSettings = frappe.get_doc("Logistics Settings")
+        autoCustomerGroups = []
+        manufacturingCustomerGroups = []
+        if logisticSettings.auto_customer_groups:
+            for groups in logisticSettings.auto_customer_groups:
+                autoCustomerGroups.append(groups.get("customer_group"))
+        if logisticSettings.manufacturing_customer_groups:
+            for groups in logisticSettings.manufacturing_customer_groups:
+                manufacturingCustomerGroups.append(groups.get("customer_group"))
         if not self.shipping_address_name:
             frappe.throw("Shipping address is not specified.")
-        customerCoords = f"{frappe.db.get_value('Customer', {'name': self.customer}, 'custom_latitude')},{frappe.db.get_value('Customer', {'name': self.customer}, 'custom_longitude')}"
+        customerCoords = f"{frappe.db.get_value('Address', {'name': self.shipping_address_name}, 'custom_latitude')},{frappe.db.get_value('Address', {'name': self.shipping_address_name}, 'custom_longitude')}"
+        if customerCoords is None or '0,0':
+            frappe.throw("Invalid customer coordinates.")
         customerCity = frappe.get_doc("Address", self.shipping_address_name).get("city")
         warehouses = frappe.get_list(
             "Warehouse",
@@ -69,7 +50,7 @@ class customSalesOrder(SalesOrder):
         )
         valid_warehouses = {w["name"] for w in warehouses}
         item_warehouses_map = {}
-        if customerGroup == "Retailer":
+        if customerGroup in autoCustomerGroups:
             for item in self.items:
                 linked_warehouses = frappe.get_list(
                     "Bin",
@@ -120,8 +101,8 @@ def nearestWarehouse(warehouses, origins):
     nearest_warehouse = None
     destinations = []
     warehouse_names = []
-    API_URL = "https://api.olamaps.io/routing/v1/distanceMatrix"
-    API_KEY = "dCTUhl5XhWrN4qSNA24vwJpuXLQutlQs0BFR73kQ"
+    API_URL = f"{olaCreds().get("api_url")}/routing/v1/distanceMatrix"
+    API_KEY = f"{olaCreds().get("api_key")}"
     for data in warehouses:
         latitude = data.get("custom_latitude")
         longitude = data.get("custom_longitude")

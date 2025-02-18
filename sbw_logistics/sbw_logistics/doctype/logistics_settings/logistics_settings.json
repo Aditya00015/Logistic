@@ -6,7 +6,9 @@
  "engine": "InnoDB",
  "field_order": [
   "hours_until_delivery",
-  "grace_vehicle_capacity"
+  "grace_vehicle_capacity",
+  "auto_customer_groups",
+  "manufacturing_customer_groups"
  ],
  "fields": [
   {
@@ -18,12 +20,26 @@
    "fieldname": "grace_vehicle_capacity",
    "fieldtype": "Percent",
    "label": "Grace Vehicle Capacity"
+  },
+  {
+   "description": "These groups will be auto allocated nearest warehouse in Sales Order",
+   "fieldname": "auto_customer_groups",
+   "fieldtype": "Table MultiSelect",
+   "label": "Auto Assign Warehouse to customer groups",
+   "options": "Warehouse Customer Group"
+  },
+  {
+   "description": "These groups will be shown Manufacturing & Transit warehouses in Sales Order",
+   "fieldname": "manufacturing_customer_groups",
+   "fieldtype": "Table MultiSelect",
+   "label": "Show manufacturing warehouses to customer groups",
+   "options": "Warehouse Customer Group"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2025-01-03 15:15:46.961078",
+ "modified": "2025-02-18 11:34:25.394669",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Logistics Settings",
