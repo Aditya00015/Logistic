@@ -8,6 +8,7 @@
   "hours_until_delivery",
   "grace_vehicle_capacity",
   "auto_customer_groups",
+  "based_on_this_nearest_warehouse_will_be_allocated",
   "manufacturing_customer_groups"
  ],
  "fields": [
@@ -34,12 +35,18 @@
    "fieldtype": "Table MultiSelect",
    "label": "Show manufacturing warehouses to customer groups",
    "options": "Warehouse Customer Group"
+  },
+  {
+   "fieldname": "based_on_this_nearest_warehouse_will_be_allocated",
+   "fieldtype": "Select",
+   "label": "Based on this nearest warehouse will be allocated ",
+   "options": "\nArea\nBranch\nCity\nState"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2025-02-18 11:34:25.394669",
+ "modified": "2025-02-26 15:33:24.296360",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Logistics Settings",

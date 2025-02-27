@@ -165,13 +165,12 @@ frappe.ui.form.on('Sales Order', {
                     }
                   }, 1000)
                   frappe.call({
-                    method:
-                      'silverblue_otp.py.send_otp_for_register.send_otp_via_email',
+                    method : "silverblue_otp.py.send_otp_for_register.send_otp_via_sms",
                     args: {
-                      receiverEmail: 'ujjwal@sanskartechnolab.com',
-                      CustomerName: frm.doc.customer,
-                      AdvanceAmount: d.fields_dict.amount.last_value,
-                      doctype: 'Customer'
+                        // mobile_no : "7016905128",
+                        CustomerName : frm.doc.customer,
+                        AdvanceAmount : d.fields_dict.amount.last_value,
+                        doctype : "Customer"
                     }
                   })
                 }

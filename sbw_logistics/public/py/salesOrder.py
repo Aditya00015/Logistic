@@ -24,9 +24,18 @@ class customSalesOrder(SalesOrder):
 
     def validate(self):
         customerGroup = get_party_details(self.customer).get("customer_group")
+        warehouseFields = frappe.get_meta("Warehouse").get("fields")
+        warehouseField = None
+        customerFieldValue = None
         logisticSettings = frappe.get_doc("Logistics Settings")
+        nearestWarehouseCriteria = logisticSettings.get(
+            "based_on_this_nearest_warehouse_will_be_allocated"
+        )
         autoCustomerGroups = []
         manufacturingCustomerGroups = []
+        for fields in warehouseFields:
+            if fields.get("label") == nearestWarehouseCriteria:
+                warehouseField = fields.get("fieldname")
         if logisticSettings.auto_customer_groups:
             for groups in logisticSettings.auto_customer_groups:
                 autoCustomerGroups.append(groups.get("customer_group"))
@@ -35,19 +44,46 @@ class customSalesOrder(SalesOrder):
                 manufacturingCustomerGroups.append(groups.get("customer_group"))
         if not self.shipping_address_name:
             frappe.throw("Shipping address is not specified.")
-        customerCoords = f"{frappe.db.get_value('Address', {'name': self.shipping_address_name}, 'custom_latitude')},{frappe.db.get_value('Address', {'name': self.shipping_address_name}, 'custom_longitude')}"
-        if customerCoords is None or '0,0':
+        address_data = frappe.db.get_value(
+            "Address",
+            {"name": self.shipping_address_name},
+            ["custom_latitude", "custom_longitude"],
+            as_dict=True,
+        )
+        if address_data:
+            customerCoords = (
+                f"{address_data['custom_latitude']},{address_data['custom_longitude']}"
+            )
+        else:
             frappe.throw("Invalid customer coordinates.")
-        customerCity = frappe.get_doc("Address", self.shipping_address_name).get("city")
-        warehouses = frappe.get_list(
-            "Warehouse",
-            filters={
+        if customerCoords == "0,0":
+            frappe.throw("Invalid customer coordinates.")
+        if warehouseField:
+            customerFieldValue = frappe.get_list(
+                "Address",
+                filters={"name": self.shipping_address_name},
+                fields=[warehouseField],
+            )
+        if warehouseField and customerFieldValue:
+            filters = {
                 "warehouse_type": ["not in", ["Transit", "Manufacturing"]],
                 "company": self.company,
-                "city": customerCity,
-            },
-            fields=["name"],
-        )
+            }
+            filters[warehouseField] = customerFieldValue[0][warehouseField]
+            warehouses = frappe.get_list(
+                "Warehouse",
+                filters=filters,
+                fields=["name"],
+            )
+        else:
+            warehouses = frappe.get_list(
+                "Warehouse",
+                filters={
+                    "warehouse_type": ["not in", ["Transit", "Manufacturing"]],
+                    "company": self.company,
+                },
+                fields=["name"],
+            )
         valid_warehouses = {w["name"] for w in warehouses}
         item_warehouses_map = {}
         if customerGroup in autoCustomerGroups:
@@ -63,6 +99,7 @@ class customSalesOrder(SalesOrder):
                     if warehouse["warehouse"] in valid_warehouses
                     and warehouse["actual_qty"] >= item.get("qty")
                 }
+
             if item_warehouses_map:
                 common_warehouses = list(
                     set.intersection(*item_warehouses_map.values())
@@ -86,13 +123,12 @@ class customSalesOrder(SalesOrder):
                         warehouses=finalWarehousedata, origins=customerCoords
                     )
                 else:
-                    self.set_warehouse = None
-                    frappe.throw(
-                        "No warehouse in the customer's city has the required items."
-                    )
+                    if self.set_warehouse is None:
+                        frappe.msgprint(
+                            "No warehouse in the customer's city has the required items."
+                        )
         else:
             pass
-
 
 
 # Helper Function
@@ -147,9 +183,9 @@ def create_advance_entry(
     customer=None,
     mode_of_payment=None,
     advance_amount=None,
-    customer_name = None,
+    customer_name=None,
 ):
-   
+
     if int(advance_amount) > int(grand_total):
         frappe.throw("Advance amount cannot be greater than grand total.")
     process_advance_entry(
@@ -160,11 +196,19 @@ def create_advance_entry(
         customer=customer,
         mode_of_payment=mode_of_payment,
         advance_amount=advance_amount,
-        customer_name = customer_name,      
+        customer_name=customer_name,
     )
-   
+
+
 def process_advance_entry(
-    doctype, name, sales_person, grand_total, customer, mode_of_payment, advance_amount,customer_name
+    doctype,
+    name,
+    sales_person,
+    grand_total,
+    customer,
+    mode_of_payment,
+    advance_amount,
+    customer_name,
 ):
     existing_advance_entries = frappe.get_list(
         "Cash Collection",
@@ -184,8 +228,7 @@ def process_advance_entry(
                     "reference_name": name,
                     "mode_of_payment": mode_of_payment,
                     "transaction_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                    "amount": int(advance_amount) ,
-                    
+                    "amount": int(advance_amount),
                 },
             )
             try:
@@ -196,7 +239,7 @@ def process_advance_entry(
                 frappe.throw(f"An error occurred: {str(e)}")
             return
     # Else part
-    sales_person_doc=frappe.get_doc("Sales Person",sales_person)
+    sales_person_doc = frappe.get_doc("Sales Person", sales_person)
     advance_entry = frappe.new_doc("Cash Collection")
     advance_entry.update(
         {
@@ -205,12 +248,12 @@ def process_advance_entry(
             "grand_total": grand_total,
             "advance_amount": advance_amount,
             "party_type": "Customer",
-            "party":customer,
-            "customer_name":customer_name,
-            "party_name":customer_name,
-            "paid_to":"Sales Person",
-            "receiver":sales_person,
-            "employee_id":sales_person_doc.employee
+            "party": customer,
+            "customer_name": customer_name,
+            "party_name": customer_name,
+            "paid_to": "Sales Person",
+            "receiver": sales_person,
+            "employee_id": sales_person_doc.employee,
         }
     )
     advance_entry.append(
@@ -231,19 +274,24 @@ def process_advance_entry(
         frappe.throw(f"An error occurred: {str(e)}")
 
 
-
 # To fetch the previous aggregated Advance Amount
 @frappe.whitelist()
 def get_advance_details(name):
-    cash_collections = frappe.get_list("Cash Collection", fields=["name", "reference_name"])
+    cash_collections = frappe.get_list(
+        "Cash Collection", fields=["name", "reference_name"]
+    )
     matching_collection = next(
-        (collection for collection in cash_collections if collection.get("reference_name") == name),
-        None
+        (
+            collection
+            for collection in cash_collections
+            if collection.get("reference_name") == name
+        ),
+        None,
     )
     if matching_collection:
-        advance_collection = frappe.get_doc("Cash Collection", matching_collection["name"])
+        advance_collection = frappe.get_doc(
+            "Cash Collection", matching_collection["name"]
+        )
         return advance_collection.advance_amount
     else:
         return 0
-
-
