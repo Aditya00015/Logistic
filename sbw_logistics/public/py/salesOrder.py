@@ -137,8 +137,8 @@ def nearestWarehouse(warehouses, origins):
     nearest_warehouse = None
     destinations = []
     warehouse_names = []
-    API_URL = f"{olaCreds().get("api_url")}/routing/v1/distanceMatrix"
-    API_KEY = f"{olaCreds().get("api_key")}"
+    API_URL = f"{olaCreds().get('api_url')}/routing/v1/distanceMatrix"
+    API_KEY = f"{olaCreds().get('api_key')}"
     for data in warehouses:
         latitude = data.get("custom_latitude")
         longitude = data.get("custom_longitude")
