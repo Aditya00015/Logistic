@@ -5,43 +5,66 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "link_doctype",
-  "grand_total",
-  "payment_type",
+  "details_section",
+  "mode_of_collection",
+  "collection_type",
+  "column_break_thgk",
+  "posting_date",
+  "submitted_on",
+  "party_details_section",
   "party_type",
   "party",
-  "customer_name",
-  "party_name",
-  "paid_persondoc",
-  "paid_from",
-  "column_break_ajsy",
-  "reference_name",
-  "advance_amount",
-  "paid_to",
-  "receiver",
-  "cash_receiver_doc",
-  "cash_receiver_person",
-  "employee_id",
-  "section_break_ynzu",
+  "designation",
   "amended_from",
-  "advance_entry_history"
+  "paid_to_section",
+  "receiver",
+  "otp_verified",
+  "record_details_section",
+  "reference_doctype",
+  "reference_docname",
+  "currency",
+  "amount"
  ],
  "fields": [
   {
-   "fieldname": "link_doctype",
+   "fieldname": "details_section",
+   "fieldtype": "Section Break",
+   "label": "Details"
+  },
+  {
+   "default": "Today",
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Transaction Date"
+  },
+  {
+   "fieldname": "mode_of_collection",
    "fieldtype": "Link",
-   "label": "Link Doctype",
+   "label": "Mode of Collection",
+   "options": "Mode of Payment"
+  },
+  {
+   "fieldname": "collection_type",
+   "fieldtype": "Select",
+   "label": "Collection Type",
+   "options": "Received\nPaid\nInternal Transfer"
+  },
+  {
+   "fieldname": "party_details_section",
+   "fieldtype": "Section Break",
+   "label": "Party Details"
+  },
+  {
+   "fieldname": "party_type",
+   "fieldtype": "Link",
+   "label": "Party type",
    "options": "DocType"
   },
   {
-   "fieldname": "column_break_ajsy",
-   "fieldtype": "Column Break"
-  },
-  {
-   "allow_on_submit": 1,
-   "fieldname": "advance_amount",
-   "fieldtype": "Int",
-   "label": "Total Advance Amount"
+   "fieldname": "party",
+   "fieldtype": "Dynamic Link",
+   "label": "Party",
+   "options": "party_type"
   },
   {
    "fieldname": "amended_from",
@@ -54,108 +77,72 @@
    "search_index": 1
   },
   {
-   "fieldname": "reference_name",
-   "fieldtype": "Dynamic Link",
-   "label": "Reference Name",
-   "options": "link_doctype"
-  },
-  {
-   "fieldname": "section_break_ynzu",
-   "fieldtype": "Section Break"
-  },
-  {
-   "allow_on_submit": 1,
-   "fieldname": "advance_entry_history",
-   "fieldtype": "Table",
-   "label": "Advance Entry History",
-   "options": "Advance Entry History"
-  },
-  {
-   "fieldname": "grand_total",
-   "fieldtype": "Data",
-   "label": "Grand Total",
-   "read_only": 1
-  },
-  {
-   "depends_on": "eval:in_list([\"Receive\", \"Pay\"], doc.payment_type)",
-   "fieldname": "party_type",
+   "depends_on": "doc.party_type == \"Employee\";",
+   "fieldname": "designation",
    "fieldtype": "Link",
-   "label": "Party Type",
-   "options": "DocType"
+   "label": "Designation",
+   "options": "Designation"
   },
   {
-   "depends_on": "eval:in_list([\"Receive\", \"Pay\"], doc.payment_type) && doc.docstatus==0",
-   "fieldname": "party",
-   "fieldtype": "Dynamic Link",
-   "label": "Party",
-   "options": "party_type"
+   "fieldname": "paid_to_section",
+   "fieldtype": "Section Break",
+   "label": "Paid To"
   },
   {
-   "fieldname": "payment_type",
-   "fieldtype": "Select",
-   "label": "payment_type",
-   "options": "Receive\nPay\nInternal Transfer"
-  },
-  {
-   "depends_on": "eval:in_list([\"Receive\", \"Pay\"], doc.payment_type) && doc.docstatus==0",
-   "fieldname": "paid_to",
-   "fieldtype": "Link",
-   "label": "Paid To",
-   "options": "DocType"
-  },
-  {
-   "fieldname": "employee_id",
-   "fieldtype": "Data",
-   "label": "Employee ID"
-  },
-  {
-   "depends_on": "eval:in_list([\"Receive\", \"Pay\"], doc.payment_type) && doc.docstatus==0",
+   "default": "__user",
    "fieldname": "receiver",
-   "fieldtype": "Dynamic Link",
+   "fieldtype": "Link",
    "label": "Receiver",
-   "options": "paid_to"
+   "options": "User"
   },
   {
-   "depends_on": "eval:in_list([\"Customer\"], doc.party_type) ",
-   "fieldname": "customer_name",
-   "fieldtype": "Data",
-   "label": "Customer Name"
+   "fieldname": "column_break_thgk",
+   "fieldtype": "Column Break"
   },
   {
-   "depends_on": "eval:in_list([\"Sales Person\",\"Driver\",\"Supplier\"], doc.party_type)",
-   "fieldname": "party_name",
-   "fieldtype": "Data",
-   "label": "Party Name"
+   "fieldname": "submitted_on",
+   "fieldtype": "Date",
+   "label": "Submitted On"
   },
   {
-   "fieldname": "cash_receiver_doc",
+   "default": "0",
+   "fieldname": "otp_verified",
+   "fieldtype": "Check",
+   "label": "OTP Verified"
+  },
+  {
+   "fieldname": "record_details_section",
+   "fieldtype": "Section Break",
+   "label": "Record Details"
+  },
+  {
+   "fieldname": "reference_doctype",
    "fieldtype": "Link",
-   "label": "Cash Receiver Doc",
+   "label": "Reference Doctype",
    "options": "DocType"
   },
   {
-   "fieldname": "cash_receiver_person",
+   "fieldname": "reference_docname",
    "fieldtype": "Dynamic Link",
-   "label": "Cash Receiver Person",
-   "options": "cash_receiver_doc"
+   "label": "Reference Docname",
+   "options": "reference_doctype"
   },
   {
-   "fieldname": "paid_persondoc",
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount"
+  },
+  {
+   "fieldname": "currency",
    "fieldtype": "Link",
-   "label": "Paid PersonDoc",
-   "options": "DocType"
-  },
-  {
-   "fieldname": "paid_from",
-   "fieldtype": "Dynamic Link",
-   "label": "Paid From",
-   "options": "paid_persondoc"
+   "label": "Currency",
+   "options": "Currency"
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-01-08 14:56:02.074512",
+ "modified": "2025-03-03 12:25:50.484250",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Cash Collection",
@@ -163,7 +150,6 @@
  "permissions": [
   {
    "create": 1,
-   "delete": 1,
    "email": 1,
    "export": 1,
    "print": 1,
@@ -171,7 +157,6 @@
    "report": 1,
    "role": "System Manager",
    "share": 1,
-   "submit": 1,
    "write": 1
   }
  ],
