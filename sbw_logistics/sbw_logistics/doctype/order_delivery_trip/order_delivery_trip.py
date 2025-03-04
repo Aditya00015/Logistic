@@ -145,20 +145,8 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
         target_doc.customer_contact = source_parent.contact_display
         target_doc.grand_total = source_parent.grand_total
         target_doc.item_weight = source_parent.total_net_weight
-        target_doc.lng = (
-            frappe.db.get_value(
-                "Customer",
-                {"customer_name": source_parent.customer},
-                "custom_longitude",
-            )
-            or 0
-        )
-        target_doc.lat = (
-            frappe.db.get_value(
-                "Customer", {"customer_name": source_parent.customer}, "custom_latitude"
-            )
-            or 0
-        )
+        target_doc.lng = f"{address_data['custom_longitude']}" or 0
+        target_doc.lat = f"{address_data['custom_latitude']} " or 0
         target_doc.distance = fetchDistance(
             origin=warehouseCoords, destination=customerCoords
         )
