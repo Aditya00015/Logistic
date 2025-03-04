@@ -126,8 +126,16 @@ class OrderDeliveryTrip(Document):
 def fetch_sales_order(source_name, target_doc=None, kwargs=None):
     def update_stop_details(source_doc, target_doc, source_parent):
         warehouseCoords = f"{frappe.db.get_value('Warehouse', {'name': source_parent.set_warehouse}, 'custom_latitude') or 0}, {frappe.db.get_value('Warehouse', {'name': source_parent.set_warehouse}, 'custom_longitude') or 0}"
-        customerCoords = f"{frappe.db.get_value('Customer', {'name': source_parent.customer}, 'custom_latitude') or 0}, {frappe.db.get_value('Customer', {'name': source_parent.customer}, 'custom_longitude') or 0}"
-
+        address_data = frappe.db.get_value(
+            "Address",
+            {"name": source_parent.shipping_address_name},
+            ["custom_latitude", "custom_longitude"],
+            as_dict=True,
+        )
+        if address_data:
+            customerCoords = (
+                f"{address_data['custom_latitude']},{address_data['custom_longitude']}"
+            )
         target_doc.sales_order = source_name
         target_doc.total_advance_amount = fetchAdvanceAmount(source_name)
         target_doc.customer = source_parent.customer
