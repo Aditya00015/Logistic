@@ -134,52 +134,47 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
             ["custom_latitude", "custom_longitude"],
             as_dict=True,
         ) or {}
+        customerCoords = (
+            f"{address_data.get('custom_latitude', 0)},{address_data.get('custom_longitude', 0)}"
+        )
+        target_doc.sales_order = source_name
+        target_doc.total_advance_amount = fetchAdvanceAmount(source_name)
+        target_doc.customer = source_parent.customer
+        target_doc.address = source_parent.shipping_address_name
+        target_doc.customer_address = source_parent.shipping_address
+        target_doc.contact = source_parent.contact_person
+        target_doc.customer_contact = source_parent.contact_display
+        target_doc.grand_total = source_parent.grand_total
+        target_doc.item_weight = source_parent.total_net_weight
+        target_doc.lng = f"{address_data.get('custom_longitude', 0)}"
+        target_doc.lat = f"{address_data.get('custom_latitude', 0)}"
+        target_doc.distance = fetchDistance(
+            origin=warehouseCoords, destination=customerCoords
+        )
         
-        frappe.logger().debug(address_data)
-    #     customerCoords = (
-    #         f"{address_data.get('custom_latitude', 0)},{address_data.get('custom_longitude', 0)}"
-    #     )
-    #     frappe.logger().debug(customerCoords)
-    #     frappe.logger().debug(warehouseCoords)
-        
-    #     target_doc.sales_order = source_name
-    #     target_doc.total_advance_amount = fetchAdvanceAmount(source_name)
-    #     target_doc.customer = source_parent.customer
-    #     target_doc.address = source_parent.shipping_address_name
-    #     target_doc.customer_address = source_parent.shipping_address
-    #     target_doc.contact = source_parent.contact_person
-    #     target_doc.customer_contact = source_parent.contact_display
-    #     target_doc.grand_total = source_parent.grand_total
-    #     target_doc.item_weight = source_parent.total_net_weight
-    #     target_doc.lng = f"{address_data.get('custom_longitude', 0)}"
-    #     target_doc.lat = f"{address_data.get('custom_latitude', 0)}"
-    #     target_doc.distance = fetchDistance(
-    #         origin=warehouseCoords, destination=customerCoords
-    #     )
-        
-    #     # Correctly handle delivery_notes
-    #     if source_parent.name not in delivery_notes:
-    #         delivery_notes.append(source_parent.name)
+        # Correctly handle delivery_notes
+        if source_parent.name not in delivery_notes:
+            delivery_notes.append(source_parent.name)
 
-    # delivery_notes = []  # Define the list within the scope of get_mapped_doc
-    # doclist = get_mapped_doc(
-    #     "Sales Order",
-    #     source_name,
-    #     {
-    #         "Sales Order": {
-    #             "doctype": "Order Delivery Trip",
-    #             "validation": {"docstatus": ["=", 1]},
-    #         },
-    #         "Sales Order Item": {
-    #             "doctype": "Delivery Order",
-    #             "field_map": {"parent": "delivery_order"},
-    #             "condition": lambda item: item.parent not in delivery_notes,
-    #             "postprocess": update_stop_details,
-    #         },
-    #     },
-    #     target_doc,
-    # )
-    return 
+    delivery_notes = []  # Define the list within the scope of get_mapped_doc
+    doclist = get_mapped_doc(
+        "Sales Order",
+        source_name,
+        {
+            "Sales Order": {
+                "doctype": "Order Delivery Trip",
+                "validation": {"docstatus": ["=", 1]},
+            },
+            "Sales Order Item": {
+                "doctype": "Delivery Order",
+                "field_map": {"parent": "delivery_order"},
+                "condition": lambda item: item.parent not in delivery_notes,
+                "postprocess": update_stop_details,
+            },
+        },
+        target_doc,
+    )
+    return doclist
 
 
 
