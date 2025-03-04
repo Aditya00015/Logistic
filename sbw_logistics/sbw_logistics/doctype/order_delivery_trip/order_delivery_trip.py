@@ -132,11 +132,9 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
             ["custom_latitude", "custom_longitude"],
             as_dict=True,
         )
-        print("\n\n\n\n\n", address_data)
-        if address_data:
-            customerCoords = (
-                f"{address_data['custom_latitude']},{address_data['custom_longitude']}"
-            )
+        customerCoords = (
+            f"{address_data['custom_latitude']},{address_data['custom_longitude']}"
+        )
         target_doc.sales_order = source_name
         target_doc.total_advance_amount = fetchAdvanceAmount(source_name)
         target_doc.customer = source_parent.customer
