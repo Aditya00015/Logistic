@@ -52,6 +52,7 @@ class OrderDeliveryTrip(Document):
                         "doctype": "Delivery Note",
                         "customer": customer,
                         "delivery_note_type": "Sales",
+                        "customer_address":order.address
                     }
                 )
                 for item in sales_order_doc.get("items"):

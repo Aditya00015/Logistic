@@ -9,7 +9,8 @@
   "grace_vehicle_capacity",
   "auto_customer_groups",
   "based_on_this_nearest_warehouse_will_be_allocated",
-  "manufacturing_customer_groups"
+  "manufacturing_customer_groups",
+  "check_stock_before_auto_assigning_warehouse"
  ],
  "fields": [
   {
@@ -41,12 +42,18 @@
    "fieldtype": "Select",
    "label": "Based on this nearest warehouse will be allocated ",
    "options": "\nArea\nBranch\nCity\nState"
+  },
+  {
+   "default": "0",
+   "fieldname": "check_stock_before_auto_assigning_warehouse",
+   "fieldtype": "Check",
+   "label": "Check Stock before auto assigning warehouse"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2025-02-26 15:33:24.296360",
+ "modified": "2025-03-05 15:26:56.822356",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Logistics Settings",

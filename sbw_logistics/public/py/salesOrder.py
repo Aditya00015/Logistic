@@ -31,6 +31,7 @@ class customSalesOrder(SalesOrder):
         nearestWarehouseCriteria = logisticSettings.get(
             "based_on_this_nearest_warehouse_will_be_allocated"
         )
+        checkStock = logisticSettings.get("check_stock_before_auto_assigning_warehouse")
         autoCustomerGroups = []
         manufacturingCustomerGroups = []
         for fields in warehouseFields:
@@ -86,7 +87,7 @@ class customSalesOrder(SalesOrder):
             )
         valid_warehouses = {w["name"] for w in warehouses}
         item_warehouses_map = {}
-        if customerGroup in autoCustomerGroups:
+        if customerGroup in autoCustomerGroups and checkStock:
             for item in self.items:
                 linked_warehouses = frappe.get_list(
                     "Bin",
@@ -98,6 +99,45 @@ class customSalesOrder(SalesOrder):
                     for warehouse in linked_warehouses
                     if warehouse["warehouse"] in valid_warehouses
                     and warehouse["actual_qty"] >= item.get("qty")
+                }
+            if item_warehouses_map:
+                common_warehouses = list(
+                    set.intersection(*item_warehouses_map.values())
+                )
+                if common_warehouses:
+                    finalWarehousedata = [
+                        {
+                            "warehouse_name": data,
+                            "custom_latitude": frappe.db.get_value(
+                                "Warehouse", {"name": data}, "custom_latitude"
+                            )
+                            or 0,
+                            "custom_longitude": frappe.db.get_value(
+                                "Warehouse", {"name": data}, "custom_longitude"
+                            )
+                            or 0,
+                        }
+                        for data in common_warehouses
+                    ]
+                    self.set_warehouse = nearestWarehouse(
+                        warehouses=finalWarehousedata, origins=customerCoords
+                    )
+                else:
+                    if self.set_warehouse is None:
+                        frappe.msgprint(
+                            "No warehouse in the customer's city has the required items."
+                        )
+        elif customerGroup in autoCustomerGroups:
+            for item in self.items:
+                linked_warehouses = frappe.get_list(
+                    "Bin",
+                    filters={"item_code": item.item_code},
+                    fields=["warehouse"],
+                )
+                item_warehouses_map[item.item_code] = {
+                    warehouse["warehouse"]
+                    for warehouse in linked_warehouses
+                    if warehouse["warehouse"] in valid_warehouses
                 }
 
             if item_warehouses_map:
@@ -127,8 +167,6 @@ class customSalesOrder(SalesOrder):
                         frappe.msgprint(
                             "No warehouse in the customer's city has the required items."
                         )
-        else:
-            pass
 
 
 # Helper Function
