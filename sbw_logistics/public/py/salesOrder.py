@@ -4,6 +4,7 @@ from erpnext.selling.doctype.sales_order.sales_order import SalesOrder
 from erpnext.accounts.party import get_party_details
 from padmavati_crm.controllers.olaCreds import olaCreds
 
+from frappe.utils import nowdate
 
 class customSalesOrder(SalesOrder):
 
@@ -222,9 +223,10 @@ def create_advance_entry(
     mode_of_payment=None,
     advance_amount=None,
     customer_name=None,
+    otp_verified=None,
 ):
 
-    if int(advance_amount) > int(grand_total):
+    if float(advance_amount) > float(grand_total):
         frappe.throw("Advance amount cannot be greater than grand total.")
     process_advance_entry(
         doctype=doctype,
@@ -235,7 +237,9 @@ def create_advance_entry(
         mode_of_payment=mode_of_payment,
         advance_amount=advance_amount,
         customer_name=customer_name,
+        otp_verified="1",
     )
+
 
 
 def process_advance_entry(
@@ -247,42 +251,14 @@ def process_advance_entry(
     mode_of_payment,
     advance_amount,
     customer_name,
+    otp_verified,
 ):
-    existing_advance_entries = frappe.get_list(
-        "Cash Collection",
-        filters={"link_doctype": doctype, "reference_name": name},
-        fields=["name"],
-    )
-    if existing_advance_entries:
-        advance_entry = frappe.get_doc(
-            "Cash Collection", existing_advance_entries[0].get("name")
-        )
-        if advance_entry.get("advance_entry_history"):
-            advance_entry.advance_amount += int(advance_amount)
-            advance_entry.append(
-                "advance_entry_history",
-                {
-                    "reference_doctype": doctype,
-                    "reference_name": name,
-                    "mode_of_payment": mode_of_payment,
-                    "transaction_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                    "amount": int(advance_amount),
-                },
-            )
-            try:
-                advance_entry.save()
-                frappe.logger().info(f"Cash Collection updated for {name}.")
-            except Exception as e:
-                frappe.logger().error(f"Error updating Cash Collection: {str(e)}")
-                frappe.throw(f"An error occurred: {str(e)}")
-            return
-    # Else part
-    sales_person_doc = frappe.get_doc("Sales Person", sales_person)
+    # Create a new "Cash Collection" entry
     advance_entry = frappe.new_doc("Cash Collection")
     advance_entry.update(
         {
-            "link_doctype": doctype,
-            "reference_name": name,
+            "reference_doctype": doctype,
+            "reference_docname": name,
             "grand_total": grand_total,
             "advance_amount": advance_amount,
             "party_type": "Customer",
@@ -290,46 +266,33 @@ def process_advance_entry(
             "customer_name": customer_name,
             "party_name": customer_name,
             "paid_to": "Sales Person",
-            "receiver": sales_person,
-            "employee_id": sales_person_doc.employee,
+            "mode_of_collection": mode_of_payment,
+            "amount": advance_amount,
+            "otp_verified": int(otp_verified),
         }
     )
-    advance_entry.append(
-        "advance_entry_history",
-        {
-            "reference_doctype": doctype,
-            "reference_name": name,
-            "mode_of_payment": mode_of_payment,
-            "transaction_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "amount": advance_amount,
-        },
-    )
+    
     try:
         advance_entry.insert()
-        frappe.logger().info(f"Cash Collection created for {name}.")
+        frappe.db.commit()  
+        advance_entry.submit()
+        
+        advance_entry.db_set("submitted_on", nowdate(), update_modified=False)
+
+        frappe.logger().info(f"New Cash Collection created and submitted for {name}.")
     except Exception as e:
         frappe.logger().error(f"Error creating Cash Collection: {str(e)}")
         frappe.throw(f"An error occurred: {str(e)}")
 
-
 # To fetch the previous aggregated Advance Amount
 @frappe.whitelist()
 def get_advance_details(name):
-    cash_collections = frappe.get_list(
-        "Cash Collection", fields=["name", "reference_name"]
+    cash_collections = frappe.get_all(
+        "Cash Collection",
+        filters={"reference_docname": name},
+        fields=["name", "amount"]
     )
-    matching_collection = next(
-        (
-            collection
-            for collection in cash_collections
-            if collection.get("reference_name") == name
-        ),
-        None,
-    )
-    if matching_collection:
-        advance_collection = frappe.get_doc(
-            "Cash Collection", matching_collection["name"]
-        )
-        return advance_collection.advance_amount
-    else:
-        return 0
+    
+    total_advance = sum(collection["amount"] for collection in cash_collections)
+    
+    return total_advance

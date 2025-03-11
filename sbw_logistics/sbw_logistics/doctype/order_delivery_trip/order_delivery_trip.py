@@ -67,6 +67,10 @@ class OrderDeliveryTrip(Document):
                             "so_detail": item.name,
                         },
                     )
+                
+                delivery_note.driver=self.driver
+                delivery_note.vehicle_no=self.vehicle
+                delivery_note.distance=self.total_estimated_distance
                 delivery_note.insert()
                 frappe.db.commit()
                 for delivery_order_row in self.delivery_order:
@@ -152,6 +156,7 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
         target_doc.distance = fetchDistance(
             origin=warehouseCoords, destination=customerCoords
         )
+
         
         # Correctly handle delivery_notes
         if source_parent.name not in delivery_notes:
@@ -188,6 +193,7 @@ def fetchDistance(origin, destination):
         "destinations": destination,
         "api_key": API_KEY,
     }
+    
     apiResponse = requests.get(url=API_URL, params=Params).json()
     if apiResponse.get("status") == "BAD_REQUEST":
         return frappe.throw(f"{apiResponse.get('reason')}")

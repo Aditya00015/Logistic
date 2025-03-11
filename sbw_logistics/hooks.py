@@ -48,6 +48,7 @@ doctype_js = {
     "Vehicle": "public/js/vehicle.js",
     "Warehouse": "public/js/customWarehouse.js",
     "Sales Order": "public/js/salesOrder.js",
+    "Delivery Note": "public/js/deliveryNote.js",
 }
 
 # doctype_list_js = {"Warehouse": "public/js/customWarehouse.js"}
