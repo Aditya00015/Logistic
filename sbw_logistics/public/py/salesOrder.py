@@ -285,7 +285,7 @@ def process_advance_entry(
         frappe.throw(f"An error occurred: {str(e)}")
 
 # To fetch the previous aggregated Advance Amount
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 def get_advance_details(name):
     cash_collections = frappe.get_all(
         "Cash Collection",

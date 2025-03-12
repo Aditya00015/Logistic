@@ -79,24 +79,3 @@ def process_advance_entry(
         frappe.throw(f"An error occurred: {str(e)}")
 
 
-
-@frappe.whitelist()
-def get_advance_details(name):
-    cash_collections = frappe.get_list(
-        "Cash Collection", fields=["name", "reference_name"]
-    )
-    matching_collection = next(
-        (
-            collection
-            for collection in cash_collections
-            if collection.get("reference_name") == name
-        ),
-        None,
-    )
-    if matching_collection:
-        advance_collection = frappe.get_doc(
-            "Cash Collection", matching_collection["name"]
-        )
-        return advance_collection.advance_amount
-    else:
-        return 0

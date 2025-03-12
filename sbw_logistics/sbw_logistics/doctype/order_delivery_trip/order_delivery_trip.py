@@ -5,6 +5,20 @@ from frappe.model.mapper import get_mapped_doc
 
 
 class OrderDeliveryTrip(Document):
+    def after_insert(self):
+        for row in self.delivery_order:
+            if row.stage == "Delivered" and row.reference_delivery_note:
+                delivery_note = frappe.get_doc("Delivery Note", row.reference_delivery_note)
+                if delivery_note.docstatus == 0: 
+                    delivery_note.submit()
+                    frappe.msgprint(f"Delivery Note {row.delivery_note} has been submitted.", alert=True)
+    def validate(self):
+        for row in self.delivery_order:
+            if row.stage == "Delivered" and row.reference_delivery_note:
+                delivery_note = frappe.get_doc("Delivery Note", row.reference_delivery_note)
+                if delivery_note.docstatus == 0: 
+                    delivery_note.submit()
+                    frappe.msgprint(f"Delivery Note {row.delivery_note} has been submitted.", alert=True)
 
     @frappe.whitelist()
     def syncTotals(self):
