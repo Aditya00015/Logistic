@@ -53,7 +53,8 @@ frappe.ui.form.on('Order Delivery Trip', {
             date_field: 'posting_date',
             setters: {
               company: frm.doc.company,
-              set_warehouse: frm.doc.warehouse
+              set_warehouse: frm.doc.warehouse,
+              transaction_date: frappe.datetime.get_today()
             },
             get_query_filters: {
               docstatus: 1,
@@ -66,6 +67,35 @@ frappe.ui.form.on('Order Delivery Trip', {
       )
     }
     frm.call('syncTotals').then(frm.refresh_field('delivery_order'))
+    if (!frm.is_new()) {
+      frm.add_custom_button('Optimize Route', () => {
+        frappe.call({
+          method:
+            'sbw_logistics.sbw_logistics.doctype.order_delivery_trip.order_delivery_trip.optimize_route',
+          args: {
+            docname: frm.doc.name
+          },
+          freeze: true,
+          freeze_message: 'Optimizing the route....',
+          callback: function (r) {
+            if (r.message) {
+              frappe.msgprint({
+                title: __('Success'),
+                message: __('Route optimized successfully'),
+                indicator: 'success'
+              })
+              frm.reload_doc();
+            } else {
+              frappe.msgprint({
+                title: __('Error'),
+                message: __('Error optimizing route'),
+                indicator: 'error'
+              })
+            }
+          }
+        })
+      })
+    }
   },
   company (frm) {
     if (frm.doc.company.length > 0) {

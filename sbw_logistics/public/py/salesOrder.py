@@ -242,6 +242,48 @@ def create_advance_entry(
 
 
 
+# def process_advance_entry(
+#     doctype,
+#     name,
+#     sales_person,
+#     grand_total,
+#     customer,
+#     mode_of_payment,
+#     advance_amount,
+#     customer_name,
+#     otp_verified,
+# ):
+#     # Create a new "Cash Collection" entry
+#     advance_entry = frappe.new_doc("Cash Collection")
+#     advance_entry.update(
+#         {
+#             "reference_doctype": doctype,
+#             "reference_docname": name,
+#             "grand_total": grand_total,
+#             "advance_amount": advance_amount,
+#             "party_type": "Customer",
+#             "party": customer,
+#             "customer_name": customer_name,
+#             "party_name": customer_name,
+#             "paid_to": "Sales Person",
+#             "mode_of_collection": mode_of_payment,
+#             "amount": advance_amount,
+#             "otp_verified": int(otp_verified),
+#             "outstanding_amount":float(grand_total)-float(advance_amount)
+#         }
+#     )
+    
+#     try:
+#         advance_entry.insert()
+#         frappe.db.commit()  
+#         advance_entry.submit()
+        
+#         advance_entry.db_set("submitted_on", nowdate(), update_modified=False)
+
+#         frappe.logger().info(f"New Cash Collection created and submitted for {name}.")
+#     except Exception as e:
+#         frappe.logger().error(f"Error creating Cash Collection: {str(e)}")
+#         frappe.throw(f"An error occurred: {str(e)}")
 def process_advance_entry(
     doctype,
     name,
@@ -253,7 +295,22 @@ def process_advance_entry(
     customer_name,
     otp_verified,
 ):
-    # Create a new "Cash Collection" entry
+    latest_entry = frappe.get_all(
+        "Cash Collection",
+        filters={"reference_doctype": doctype, "reference_docname": name},
+        fields=["outstanding_amount"],
+        order_by="creation desc",
+        limit_page_length=1
+    )
+    outstanding_amount = (
+        float(latest_entry[0].outstanding_amount)
+        if latest_entry else float(grand_total)
+    )
+
+    new_outstanding_amount = outstanding_amount - float(advance_amount)
+    remark = f"Amount INR {advance_amount} received from {customer_name} \n Amount INR {advance_amount} against Sales Order {name}"
+    # if doctype == "Sales Order":
+    #     remark += f" against Sales Order {name}"
     advance_entry = frappe.new_doc("Cash Collection")
     advance_entry.update(
         {
@@ -269,20 +326,24 @@ def process_advance_entry(
             "mode_of_collection": mode_of_payment,
             "amount": advance_amount,
             "otp_verified": int(otp_verified),
+            "outstanding_amount": new_outstanding_amount,
+            "remarks": remark,
         }
     )
-    
     try:
         advance_entry.insert()
-        frappe.db.commit()  
+        frappe.db.commit()
         advance_entry.submit()
-        
+
         advance_entry.db_set("submitted_on", nowdate(), update_modified=False)
 
         frappe.logger().info(f"New Cash Collection created and submitted for {name}.")
     except Exception as e:
         frappe.logger().error(f"Error creating Cash Collection: {str(e)}")
         frappe.throw(f"An error occurred: {str(e)}")
+
+
+
 
 # To fetch the previous aggregated Advance Amount
 @frappe.whitelist(allow_guest=True)

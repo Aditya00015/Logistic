@@ -11,6 +11,8 @@
   "column_break_thgk",
   "posting_date",
   "submitted_on",
+  "settled",
+  "partially_settled",
   "party_details_section",
   "party_type",
   "party",
@@ -24,7 +26,13 @@
   "reference_docname",
   "grand_total",
   "currency",
-  "amount"
+  "amount",
+  "column_break_axdm",
+  "from_doctype",
+  "docname",
+  "outstanding_amount",
+  "section_break_xhij",
+  "remarks"
  ],
  "fields": [
   {
@@ -144,12 +152,59 @@
    "fieldtype": "Data",
    "label": "Grand Total",
    "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "settled",
+   "fieldtype": "Check",
+   "label": "Settled",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "partially_settled",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Partially Settled"
+  },
+  {
+   "fieldname": "column_break_axdm",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "from_doctype",
+   "fieldtype": "Link",
+   "label": "From Doctype",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "docname",
+   "fieldtype": "Dynamic Link",
+   "label": "Docname",
+   "options": "from_doctype"
+  },
+  {
+   "fieldname": "outstanding_amount",
+   "fieldtype": "Currency",
+   "label": "Outstanding Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_xhij",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-03-06 11:13:36.605398",
+ "modified": "2025-03-31 10:26:13.624259",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Cash Collection",

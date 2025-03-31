@@ -10,7 +10,8 @@
   "auto_customer_groups",
   "based_on_this_nearest_warehouse_will_be_allocated",
   "manufacturing_customer_groups",
-  "check_stock_before_auto_assigning_warehouse"
+  "check_stock_before_auto_assigning_warehouse",
+  "optimize_route_on_basis_of"
  ],
  "fields": [
   {
@@ -48,12 +49,18 @@
    "fieldname": "check_stock_before_auto_assigning_warehouse",
    "fieldtype": "Check",
    "label": "Check Stock before auto assigning warehouse"
+  },
+  {
+   "fieldname": "optimize_route_on_basis_of",
+   "fieldtype": "Select",
+   "label": "Optimize Route On Basis Of",
+   "options": "Furthest\nNearest"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2025-03-05 15:26:56.822356",
+ "modified": "2025-03-27 13:00:27.088420",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Logistics Settings",

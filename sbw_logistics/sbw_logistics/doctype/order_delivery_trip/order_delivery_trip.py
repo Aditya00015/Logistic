@@ -2,23 +2,35 @@ import frappe, requests
 from datetime import datetime, timedelta
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
+from padmavati_crm.controllers.olaCreds import olaCreds
 
 
 class OrderDeliveryTrip(Document):
     def after_insert(self):
         for row in self.delivery_order:
             if row.stage == "Delivered" and row.reference_delivery_note:
-                delivery_note = frappe.get_doc("Delivery Note", row.reference_delivery_note)
-                if delivery_note.docstatus == 0: 
+                delivery_note = frappe.get_doc(
+                    "Delivery Note", row.reference_delivery_note
+                )
+                if delivery_note.docstatus == 0:
                     delivery_note.submit()
-                    frappe.msgprint(f"Delivery Note {row.delivery_note} has been submitted.", alert=True)
+                    frappe.msgprint(
+                        f"Delivery Note {row.delivery_note} has been submitted.",
+                        alert=True,
+                    )
+
     def validate(self):
         for row in self.delivery_order:
             if row.stage == "Delivered" and row.reference_delivery_note:
-                delivery_note = frappe.get_doc("Delivery Note", row.reference_delivery_note)
-                if delivery_note.docstatus == 0: 
+                delivery_note = frappe.get_doc(
+                    "Delivery Note", row.reference_delivery_note
+                )
+                if delivery_note.docstatus == 0:
                     delivery_note.submit()
-                    frappe.msgprint(f"Delivery Note {row.delivery_note} has been submitted.", alert=True)
+                    frappe.msgprint(
+                        f"Delivery Note {row.delivery_note} has been submitted.",
+                        alert=True,
+                    )
 
     @frappe.whitelist()
     def syncTotals(self):
@@ -66,7 +78,7 @@ class OrderDeliveryTrip(Document):
                         "doctype": "Delivery Note",
                         "customer": customer,
                         "delivery_note_type": "Sales",
-                        "customer_address":order.address
+                        "customer_address": order.address,
                     }
                 )
                 for item in sales_order_doc.get("items"):
@@ -81,10 +93,10 @@ class OrderDeliveryTrip(Document):
                             "so_detail": item.name,
                         },
                     )
-                
-                delivery_note.driver=self.driver
-                delivery_note.vehicle_no=self.vehicle
-                delivery_note.distance=self.total_estimated_distance
+
+                delivery_note.driver = self.driver
+                delivery_note.vehicle_no = self.vehicle
+                delivery_note.distance = self.total_estimated_distance
                 delivery_note.insert()
                 frappe.db.commit()
                 for delivery_order_row in self.delivery_order:
@@ -140,22 +152,24 @@ class OrderDeliveryTrip(Document):
         self.total_advance_amount = total_advance_amount
         self.total_billable_amount = total_billable_amount
 
-
+# Fetching & Mapping Sales Order
 @frappe.whitelist()
 def fetch_sales_order(source_name, target_doc=None, kwargs=None):
     def update_stop_details(source_doc, target_doc, source_parent):
         warehouseCoords = f"{frappe.db.get_value('Warehouse', {'name': source_parent.set_warehouse}, 'custom_latitude') or 0}, {frappe.db.get_value('Warehouse', {'name': source_parent.set_warehouse}, 'custom_longitude') or 0}"
-        
+
         # Safe check for address_data
-        address_data = frappe.db.get_value(
-            "Address",
-            {"name": source_parent.shipping_address_name},
-            ["custom_latitude", "custom_longitude"],
-            as_dict=True,
-        ) or {}
-        customerCoords = (
-            f"{address_data.get('custom_latitude', 0)},{address_data.get('custom_longitude', 0)}"
+        address_data = (
+            frappe.db.get_value(
+                "Address",
+                {"name": source_parent.shipping_address_name},
+                ["custom_latitude", "custom_longitude"],
+                as_dict=True,
+            )
+            or {}
         )
+        customerCoords = f"{address_data.get('custom_latitude', 0)},{address_data.get('custom_longitude', 0)}"
+
         target_doc.sales_order = source_name
         target_doc.total_advance_amount = fetchAdvanceAmount(source_name)
         target_doc.customer = source_parent.customer
@@ -163,6 +177,7 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
         target_doc.customer_address = source_parent.shipping_address
         target_doc.contact = source_parent.contact_person
         target_doc.customer_contact = source_parent.contact_display
+        target_doc.total_quantity = source_parent.total_qty
         target_doc.grand_total = source_parent.grand_total
         target_doc.item_weight = source_parent.total_net_weight
         target_doc.lng = f"{address_data.get('custom_longitude', 0)}"
@@ -171,7 +186,6 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
             origin=warehouseCoords, destination=customerCoords
         )
 
-        
         # Correctly handle delivery_notes
         if source_parent.name not in delivery_notes:
             delivery_notes.append(source_parent.name)
@@ -197,17 +211,16 @@ def fetch_sales_order(source_name, target_doc=None, kwargs=None):
     return doclist
 
 
-
-# fetch distance between lat , lng
+# Fetching distance between lat , lng
 def fetchDistance(origin, destination):
-    API_URL = "https://api.olamaps.io/routing/v1/distanceMatrix"
-    API_KEY = "dCTUhl5XhWrN4qSNA24vwJpuXLQutlQs0BFR73kQ"
+    API_URL = f"{olaCreds().get('api_url')}/routing/v1/distanceMatrix"
+    API_KEY = f"{olaCreds().get('api_key')}"
     Params = {
         "origins": origin,
         "destinations": destination,
         "api_key": API_KEY,
     }
-    
+
     apiResponse = requests.get(url=API_URL, params=Params).json()
     if apiResponse.get("status") == "BAD_REQUEST":
         return frappe.throw(f"{apiResponse.get('reason')}")
@@ -215,7 +228,7 @@ def fetchDistance(origin, destination):
     return responseData
 
 
-# fetch the total advance amount
+# Fetching the total advance amount
 def fetchAdvanceAmount(source_name):
     advance_amount_record = frappe.get_list(
         "Cash Collection",
@@ -230,3 +243,62 @@ def fetchAdvanceAmount(source_name):
         [advance_amount.advance_amount for advance_amount in advance_amount_record]
     )
     return total_advance_amount
+
+
+# Optimizing the route on the basis of nearest distance
+@frappe.whitelist()
+def optimize_route(docname):
+    recordDetails = frappe.get_doc("Order Delivery Trip", docname)
+    if not recordDetails.get("delivery_order"):
+        return frappe.throw("No Delivery Orders found")
+    delivery_orders = recordDetails.get("delivery_order", [])
+    delivery_orders = sorted(
+        delivery_orders, key=lambda order: order.get("distance", float("inf"))
+    )
+    logisticSettings = frappe.get_doc("Logistics Settings")
+    if logisticSettings.get("optimize_route_on_basis_of") == "Nearest":
+        nearestLoc = delivery_orders[0]
+    elif logisticSettings.get("optimize_route_on_basis_of") == "Furthest":
+        nearestLoc = delivery_orders[-1]
+    route = [nearestLoc]
+    visited_orders = set()
+    visited_orders.add(nearestLoc.get("name"))
+    delivery_orders.remove(nearestLoc)
+    while delivery_orders:
+        last_location = route[-1]
+        last_lat = last_location.get("lat", 0)
+        last_lng = last_location.get("lng", 0)
+        if not last_lat or not last_lng:
+            continue
+        next_loc = min(
+            delivery_orders,
+            key=lambda order: fetchDistance(
+                origin=f"{last_lat},{last_lng}",
+                destination=f"{order.get('lat', 0)},{order.get('lng', 0)}",
+            ),
+        )
+        route.append(next_loc)
+        visited_orders.add(next_loc.get("name"))
+        delivery_orders.remove(next_loc)
+    recordDetails.delivery_order = []
+    for order in route:
+        recordDetails.append(
+            "delivery_order",
+            {
+                "address": order.get("address"),
+                "customer": order.get("customer"),
+                "customer_address": order.get("customer_address"),
+                "destination_uom": order.get("destination_uom"),
+                "distance": order.get("distance"),
+                "grand_total": order.get("grand_total"),
+                "item_weight": order.get("item_weight"),
+                "lng": order.get("lng"),
+                "lat": order.get("lat"),
+                "sales_order": order.get("sales_order"),
+                "total_advance_amount": order.get("total_advance_amount"),
+                "stage": order.get("stage"),
+            },
+        )
+    recordDetails.save()
+    frappe.db.commit()
+    return route
