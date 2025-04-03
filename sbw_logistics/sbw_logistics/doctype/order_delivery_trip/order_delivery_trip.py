@@ -119,7 +119,7 @@ class OrderDeliveryTrip(Document):
                             "qty": item_row.qty,
                             "schedule_date": frappe.utils.nowdate(),
                             "s_warehouse": sales_order_doc.set_warehouse,
-                            "t_warehouse": f"{self.vehicle} - SPOSPL",
+                            "t_warehouse": f"{self.vehicle} - {frappe.db.get_value('Company', {'name': self.company}, 'abbr')}",
                             "against_sales_order": row.sales_order,
                         }
                     )
