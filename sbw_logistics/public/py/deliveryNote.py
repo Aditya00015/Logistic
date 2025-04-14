@@ -12,7 +12,7 @@ from frappe.utils import nowdate
 def create_advance_entry(
     doctype=None,
     name=None,
-    sales_person=None,
+    # sales_person=None,
     grand_total=None,
     customer=None,
     mode_of_payment=None,
@@ -26,7 +26,7 @@ def create_advance_entry(
     process_advance_entry(
         doctype=doctype,
         name=name,
-        sales_person=sales_person,
+        # sales_person=sales_person,
         grand_total=grand_total,
         customer=customer,
         mode_of_payment=mode_of_payment,

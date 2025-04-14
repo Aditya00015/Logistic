@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from erpnext.selling.doctype.sales_order.sales_order import SalesOrder
 from erpnext.accounts.party import get_party_details
 from padmavati_crm.controllers.olaCreds import olaCreds
-
+from frappe import _
 from frappe.utils import nowdate
 
 class customSalesOrder(SalesOrder):
@@ -21,6 +21,7 @@ class customSalesOrder(SalesOrder):
         else:
             pass
         self.db_set("custom_submission_date", self.custom_submission_date)
+
         super().on_submit()
 
     def validate(self):
@@ -345,9 +346,11 @@ def process_advance_entry(
 
 
 
-# To fetch the previous aggregated Advance Amount
+# # To fetch the previous aggregated Advance Amount
 @frappe.whitelist(allow_guest=True)
 def get_advance_details(name):
+
+    
     cash_collections = frappe.get_all(
         "Cash Collection",
         filters={"reference_docname": name},
@@ -356,4 +359,31 @@ def get_advance_details(name):
     
     total_advance = sum(collection["amount"] for collection in cash_collections)
     
+    return total_advance
+
+@frappe.whitelist(allow_guest=True)
+def get_full_advance(name):
+    cash_collections = frappe.get_all(
+        "Cash Collection",
+        filters={"reference_docname": name},
+        fields=["amount"]
+    )
+    total_advance = sum(c["amount"] for c in cash_collections)
+
+    delivery_note = frappe.get_doc("Delivery Note", name)
+    sales_orders = set()
+
+    for item in delivery_note.items:
+        so = item.get("against_sales_order")
+        if so:
+            sales_orders.add(so)
+
+    for so in sales_orders:
+        so_collections = frappe.get_all(
+            "Cash Collection",
+            filters={"reference_docname": so},
+            fields=["amount"]
+        )
+        total_advance += sum(c["amount"] for c in so_collections)
+
     return total_advance

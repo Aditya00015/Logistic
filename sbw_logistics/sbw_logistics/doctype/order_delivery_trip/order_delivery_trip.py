@@ -79,6 +79,7 @@ class OrderDeliveryTrip(Document):
                         "customer": customer,
                         "delivery_note_type": "Sales",
                         "customer_address": order.address,
+                        "set_warehouse":f"{self.vehicle} - {frappe.db.get_value('Company', {'name': self.company}, 'abbr')}"
                     }
                 )
                 for item in sales_order_doc.get("items"):
@@ -97,6 +98,7 @@ class OrderDeliveryTrip(Document):
                 delivery_note.driver = self.driver
                 delivery_note.vehicle_no = self.vehicle
                 delivery_note.distance = self.total_estimated_distance
+                delivery_note.custom_advance_amount = fetchAdvanceAmount(order.sales_order)
                 delivery_note.insert()
                 frappe.db.commit()
                 for delivery_order_row in self.delivery_order:
@@ -233,14 +235,14 @@ def fetchAdvanceAmount(source_name):
     advance_amount_record = frappe.get_list(
         "Cash Collection",
         filters={
-            "link_doctype": "Sales Order",
-            "reference_name": source_name,
+            "reference_doctype": "Sales Order",
+            "reference_docname": source_name,
             "docstatus": 1,
         },
-        fields=["advance_amount"],
+        fields=["amount"],
     )
     total_advance_amount = sum(
-        [advance_amount.advance_amount for advance_amount in advance_amount_record]
+        [advance_amount.amount for advance_amount in advance_amount_record]
     )
     return total_advance_amount
 

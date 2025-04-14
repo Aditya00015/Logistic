@@ -126,6 +126,14 @@ frappe.ui.form.on('Sales Order', {
               primary_action_label: 'Make',
               secondary_action_label: 'Send OTP',
               primary_action (values) {
+                const enteredAmount = parseInt(values.amount) || 0;
+                const advanceAmount = parseInt(d.fields_dict.advance_amount.get_value()) || 0;
+
+                if (enteredAmount + advanceAmount > frm.doc.rounded_total) {
+                  frappe.msgprint(__('Advance amount cannot exceed the Rounded total'));
+                  return; 
+                }
+                
                 frappe.call({
                   method:
                     'sbw_logistics.public.py.salesOrder.create_advance_entry',
