@@ -27,7 +27,7 @@ def get_columns(filters):
 
     columns = []
 
-    if filters.get("person_type") == "Sales Person":
+    if filters.get("person_type") in ["Sales Person", "Driver"]:
         columns.extend(
             [
                 {
