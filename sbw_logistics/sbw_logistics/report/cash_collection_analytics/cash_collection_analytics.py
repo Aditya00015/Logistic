@@ -38,7 +38,7 @@ def get_columns(filters):
                     "width": 130,
                 },
                 {
-                    "label": "Sales Person Name",
+                    "label": "Person Name",
                     "fieldname": "sales_person_name",
                     "fieldtype": "Link",
                     "options": "Sales Person",
@@ -122,7 +122,7 @@ def get_data(filters, fiscal_start, fiscal_end):
             conditions.append("emp.company = %(company)s")
             values["company"] = filters["company"]
         group_by = "cc.party"
-        select_fields = "cc.party, emp.company"
+        select_fields = "cc.party, emp.company,emp.name AS employee_id, emp.employee_name AS driver_name,"
 
     where_clause = "WHERE " + " AND ".join(conditions)
 
@@ -198,6 +198,17 @@ def get_data(filters, fiscal_start, fiscal_end):
                 result[key] = {
                     "employee_id": row["employee_id"],
                     "sales_person_name": row["sales_person_name"],
+                    "company": row.get("company", "Unknown"),
+                    **{m: 0 for m in fiscal_month_map.values()},
+                }
+            result[key][month] = row["total"]
+
+        elif filters.get("person_type") == "Driver":
+            key = (row["employee_id"], row["driver_name"])
+            if key not in result:
+                result[key] = {
+                    "employee_id": row["employee_id"],
+                    "sales_person_name": row["driver_name"],
                     "company": row.get("company", "Unknown"),
                     **{m: 0 for m in fiscal_month_map.values()},
                 }
