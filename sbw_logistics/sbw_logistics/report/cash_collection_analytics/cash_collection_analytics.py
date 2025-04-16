@@ -28,6 +28,7 @@ def get_columns(filters):
     columns = []
 
     if filters.get("person_type") in ["Sales Person", "Driver"]:
+
         columns.extend(
             [
                 {
@@ -121,8 +122,9 @@ def get_data(filters, fiscal_start, fiscal_end):
         if filters.get("company"):
             conditions.append("emp.company = %(company)s")
             values["company"] = filters["company"]
-        group_by = "cc.party"
-        select_fields = "cc.party, emp.company,emp.name AS employee_id, emp.employee_name AS driver_name,"
+        group_by = "cc.party, emp.company, emp.name, emp.employee_name"
+
+        select_fields = "cc.party, emp.company,emp.name AS employee_id, emp.employee_name AS driver_name"
 
     where_clause = "WHERE " + " AND ".join(conditions)
 
