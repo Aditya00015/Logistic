@@ -27,8 +27,7 @@ def get_columns(filters):
 
     columns = []
 
-    if filters.get("person_type") in ["Sales Person", "Driver"]:
-
+    if filters.get("person_type") == "Sales Person":
         columns.extend(
             [
                 {
@@ -54,7 +53,31 @@ def get_columns(filters):
                 },
             ]
         )
-
+    elif filters.get("person_type") == "Driver":
+        columns.extend(
+            [
+                {
+                    "label": "Employee ID",
+                    "fieldname": "employee_id",
+                    "fieldtype": "Link",
+                    "options": "Employee",
+                    "width": 130,
+                },
+                {
+                    "label": "Driver Name",
+                    "fieldname": "sales_person_name",  # Reusing same fieldname for simplicity
+                    "fieldtype": "Data",
+                    "width": 200,
+                },
+                {
+                    "label": "Company",
+                    "fieldname": "company",
+                    "fieldtype": "Link",
+                    "options": "Company",
+                    "width": 180,
+                },
+            ]
+        )
     else:
         columns.append(
             {
@@ -86,6 +109,7 @@ def get_columns(filters):
         )
 
     return columns
+
 
 
 def get_data(filters, fiscal_start, fiscal_end):
