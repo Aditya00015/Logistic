@@ -1,0 +1,34 @@
+{
+ "add_total_row": 0,
+ "columns": [],
+ "creation": "2025-04-17 10:28:09.275045",
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "filters": [],
+ "idx": 0,
+ "is_standard": "Yes",
+ "letter_head": "Commom Header",
+ "letterhead": null,
+ "modified": "2025-04-17 12:26:58.658830",
+ "modified_by": "Administrator",
+ "module": "Sbw Logistics",
+ "name": "Pending Cash Handover Report",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "ref_doctype": "Cash Collection",
+ "report_name": "Pending Cash Handover Report",
+ "report_type": "Script Report",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Sales Officer"
+  },
+  {
+   "role": "Delivery User"
+  }
+ ],
+ "timeout": 0
+}

@@ -13,6 +13,7 @@
   "submitted_on",
   "settled",
   "partially_settled",
+  "settlement_date",
   "party_details_section",
   "party_type",
   "party",
@@ -199,12 +200,19 @@
    "fieldname": "remarks",
    "fieldtype": "Small Text",
    "label": "Remarks"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "settlement_date",
+   "fieldtype": "Date",
+   "label": "Settlement Date",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-03-31 10:26:13.624259",
+ "modified": "2025-04-17 11:33:17.178815",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Cash Collection",
