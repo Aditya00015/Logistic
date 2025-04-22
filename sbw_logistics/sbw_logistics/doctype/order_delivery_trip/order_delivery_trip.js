@@ -41,6 +41,7 @@ const subdivisionMap = {
 
 frappe.ui.form.on('Order Delivery Trip', {
   refresh (frm) {
+   
     if (frm.doc.docstatus === 0) {
       frm.add_custom_button(
         __('Sales Order'),
@@ -59,7 +60,8 @@ frappe.ui.form.on('Order Delivery Trip', {
             get_query_filters: {
               docstatus: 1,
               company: frm.doc.company,
-              set_warehouse: frm.doc.warehouse
+              set_warehouse: frm.doc.warehouse,
+              delivery_date: ["between", [frappe.datetime.get_today(), frappe.datetime.month_end()]]
             }
           })
         },

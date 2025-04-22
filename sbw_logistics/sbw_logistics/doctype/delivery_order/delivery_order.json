@@ -162,9 +162,9 @@
   {
    "allow_on_submit": 1,
    "fieldname": "reference_delivery_note",
-   "fieldtype": "Link",
+   "fieldtype": "Data",
    "label": "Reference Delivery Note",
-   "options": "Delivery Note"
+   "read_only": 1
   },
   {
    "allow_on_submit": 1,
@@ -179,7 +179,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Stage",
-   "options": "\nIn transit\nOut for delivery\nDelivered",
+   "options": "\nIn transit\nOut for delivery\nDelivered\nRejected",
    "read_only": 1
   },
   {
@@ -191,7 +191,7 @@
  ],
  "istable": 1,
  "links": [],
- "modified": "2025-03-27 12:08:19.527914",
+ "modified": "2025-04-22 15:09:54.164334",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Delivery Order",
