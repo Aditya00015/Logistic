@@ -18,47 +18,47 @@ class CashCollection(Document):
         party=self.party
     )
         
-        """Update Sales Order's custom_advance_amount based on all related Cash Collection records."""
-        if not self.reference_docname:
-            return  
+        # """Update Sales Order's custom_advance_amount based on all related Cash Collection records."""
+        # if not self.reference_docname:
+        #     return  
         
-        total_advance_amount = frappe.db.sql("""
-            SELECT SUM(amount) 
-            FROM `tabCash Collection` 
-            WHERE reference_docname = %s 
-            AND docstatus = 1
-        """, (self.reference_docname), as_list=True)[0][0] or 0
+        # total_advance_amount = frappe.db.sql("""
+        #     SELECT SUM(amount) 
+        #     FROM `tabCash Collection` 
+        #     WHERE reference_docname = %s 
+        #     AND docstatus = 1
+        # """, (self.reference_docname), as_list=True)[0][0] or 0
         
-        if self.reference_doctype == "Sales Order":
-            sales_order = frappe.get_doc("Sales Order", self.reference_docname)
-            sales_order.custom_advance_amount = total_advance_amount
-            sales_order.save(ignore_permissions=True)
-        elif self.reference_doctype == "Delivery Note":
-            delivery_note = frappe.get_doc("Delivery Note", self.reference_docname)
-            total_amount = delivery_note.custom_advance_amount + float(self.amount)
-            delivery_note.custom_advance_amount = total_amount
-            delivery_note.save()
+        # if self.reference_doctype == "Sales Order":
+        #     sales_order = frappe.get_doc("Sales Order", self.reference_docname)
+        #     sales_order.custom_advance_amount = total_advance_amount
+        #     sales_order.save(ignore_permissions=True)
+        # elif self.reference_doctype == "Delivery Note":
+        #     delivery_note = frappe.get_doc("Delivery Note", self.reference_docname)
+        #     total_amount = delivery_note.custom_advance_amount + float(self.amount)
+        #     delivery_note.custom_advance_amount = total_amount
+        #     delivery_note.save()
 
 
-            new_cash_collected = self.amount
-            employee = frappe.get_value ("Sales Person", {"name": delivery_note.custom_sales_person}, "employee")
+        #     new_cash_collected = self.amount
+        #     employee = frappe.get_value ("Sales Person", {"name": delivery_note.custom_sales_person}, "employee")
             
-            employee_data = frappe.get_doc("Employee", employee)
-            updated_credit = employee_data.custom_credit_limit + float(new_cash_collected)
+        #     employee_data = frappe.get_doc("Employee", employee)
+        #     updated_credit = employee_data.custom_credit_limit + float(new_cash_collected)
 
 
-            create_credit_limit_entry(
-                    employee_data.name,
-                    self.reference_docname,
-                    self.party,
-                    entry_type="Adjusted",
-                    returned_credit=new_cash_collected,
-                )
+        #     create_credit_limit_entry(
+        #             employee_data.name,
+        #             self.reference_docname,
+        #             self.party,
+        #             entry_type="Adjusted",
+        #             returned_credit=new_cash_collected,
+        #         )
 
-            frappe.db.set_value(
-                "Employee", employee_data.name, "custom_credit_limit", updated_credit
-            )
-        update_cash_collected(self.receiver,self.party_type,self.party)
+        #     frappe.db.set_value(
+        #         "Employee", employee_data.name, "custom_credit_limit", updated_credit
+        #     )
+        # update_cash_collected(self.receiver,self.party_type,self.party)
         
 
 # def update_cash_collected(receiver):
@@ -182,30 +182,30 @@ def update_cash_collected(receiver, party_type, party):
 
 
 
-def create_credit_limit_entry(
-    employee_data, delivery_name, customername, entry_type, returned_credit=0
-):
-    """Create an entry in Credit Limit Entry Doctype for credit tracking."""
+# def create_credit_limit_entry(
+#     employee_data, delivery_name, customername, entry_type, returned_credit=0
+# ):
+#     """Create an entry in Credit Limit Entry Doctype for credit tracking."""
 
-    remaining_credit = frappe.db.get_value(
-        "Employee", employee_data, "custom_credit_limit"
-    )
+#     remaining_credit = frappe.db.get_value(
+#         "Employee", employee_data, "custom_credit_limit"
+#     )
 
-    entry = frappe.get_doc(
-        {
-            "doctype": "Credit limit Entry",
-            "reference_doctype": "Delivery Note",
-            "reference_docname": delivery_name,
-            "customer": customername,
-            "employee": employee_data,
-            "type": entry_type,
-            "remaining_credit": remaining_credit,
-            "returned_credit": returned_credit,
-            "entry_date": nowdate(),
-        }
-    )
-    entry.insert(ignore_permissions=True)
-    frappe.db.commit()
+#     entry = frappe.get_doc(
+#         {
+#             "doctype": "Credit limit Entry",
+#             "reference_doctype": "Delivery Note",
+#             "reference_docname": delivery_name,
+#             "customer": customername,
+#             "employee": employee_data,
+#             "type": entry_type,
+#             "remaining_credit": remaining_credit,
+#             "returned_credit": returned_credit,
+#             "entry_date": nowdate(),
+#         }
+#     )
+#     entry.insert(ignore_permissions=True)
+#     frappe.db.commit()
 
         
      
