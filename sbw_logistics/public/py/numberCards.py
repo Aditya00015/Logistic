@@ -142,6 +142,26 @@ def today_cash_collection_amount():
     return total or 0
 
 @frappe.whitelist()
+def today_total_cash_colletion_amount():
+    filters = {
+        "posting_date": today(),
+     #    "collection_type": "Cash",
+        "settled":0
+
+    }
+
+    if frappe.session.user != "Administrator":
+        filters["receiver"] = frappe.session.user
+
+    total = frappe.db.get_value(
+        "Cash Collection",
+        filters,
+        "SUM(amount)"
+    )
+    return total or 0
+
+
+@frappe.whitelist()
 def get_cash_collection_total(collection_type):
     filters = {
         "collection_type": collection_type,
