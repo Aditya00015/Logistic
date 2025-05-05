@@ -47,8 +47,8 @@ class OrderDeliveryTrip(Document):
             self.db_set("total_billable_amount", total_billable_amount)
 
     def on_submit(self):
-        self.departure_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        self.db_set("departure_time", self.departure_time)
+        # self.departure_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        # self.db_set("departure_time", self.departure_time)
         self.create_material_request()
         self.create_delivery_notes_per_customer()
 
