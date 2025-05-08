@@ -1,12 +1,13 @@
 import frappe
 from frappe.model.document import Document
 from datetime import datetime, timedelta
-
+import mimetypes
+from frappe import _
 from frappe.utils import nowdate
-
-
-
-
+ 
+ 
+ 
+ 
 # Create Cash Collection
 @frappe.whitelist()
 def create_advance_entry(
@@ -20,7 +21,7 @@ def create_advance_entry(
     customer_name=None,
     otp_verified=None,
 ):
-
+ 
     if float(advance_amount) > float(grand_total):
         frappe.throw("Advance amount cannot be greater than grand total.")
     process_advance_entry(
@@ -34,9 +35,9 @@ def create_advance_entry(
         customer_name=customer_name,
         otp_verified="1",
     )
-
-
-
+ 
+ 
+ 
 def process_advance_entry(
     doctype,
     name,
@@ -47,7 +48,7 @@ def process_advance_entry(
     customer_name,
     otp_verified,
 ):
-    # Create a new "Cash Collection" entry
+    # Create and insert the "Cash Collection" entry first
     advance_entry = frappe.new_doc("Cash Collection")
     advance_entry.update(
         {
@@ -65,17 +66,38 @@ def process_advance_entry(
             "otp_verified": int(otp_verified),
         }
     )
-    
+ 
     try:
         advance_entry.insert()
-        frappe.db.commit()  
+        frappe.db.commit()
+ 
+        # Now attach the file after the document is inserted and has a name
+        files = frappe.request.files
+        if "file" in files:
+            file = files["file"]
+            content = file.stream.read()
+            filename = file.filename
+            filetype = mimetypes.guess_type(filename)[0]
+ 
+            allowed_filetypes = ["image/jpeg", "image/png"]
+            if filetype not in allowed_filetypes:
+                frappe.throw(_("Only JPG and PNG files are allowed."))
+ 
+            frappe.get_doc({
+                "doctype": "File",
+                "file_name": filename,
+                "attached_to_doctype": "Cash Collection",
+                "attached_to_name": advance_entry.name,
+                "content": content,
+                "is_private": 0,
+            }).save()
+ 
         advance_entry.submit()
-        
         advance_entry.db_set("submitted_on", nowdate(), update_modified=False)
-
+ 
         frappe.logger().info(f"New Cash Collection created and submitted for {name}.")
+ 
     except Exception as e:
         frappe.logger().error(f"Error creating Cash Collection: {str(e)}")
         frappe.throw(f"An error occurred: {str(e)}")
-
-
+ 
