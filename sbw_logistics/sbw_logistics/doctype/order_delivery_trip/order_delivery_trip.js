@@ -52,7 +52,8 @@ frappe.ui.form.on('Order Delivery Trip', {
             target: frm,
             date_field: 'posting_date',
             setters: {
-              company: frm.doc.company,
+              // company: frm.doc.company,
+              customer_name: undefined,
               set_warehouse: frm.doc.warehouse,
               delivery_date: undefined
             },
