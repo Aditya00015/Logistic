@@ -69,7 +69,8 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Driver",
-   "options": "Driver"
+   "options": "Driver",
+   "reqd": 1
   },
   {
    "fetch_from": "driver.address",
@@ -167,7 +168,8 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Warehouse",
-   "options": "Warehouse"
+   "options": "Warehouse",
+   "reqd": 1
   },
   {
    "fetch_from": "warehouse.state",
@@ -230,7 +232,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-04-24 16:56:29.220702",
+ "modified": "2025-05-08 12:31:35.542707",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Order Delivery Trip",
