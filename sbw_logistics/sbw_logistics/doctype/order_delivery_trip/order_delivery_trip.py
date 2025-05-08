@@ -52,6 +52,15 @@ class OrderDeliveryTrip(Document):
         self.create_material_request()
         self.create_delivery_notes_per_customer()
 
+    def on_cancel(self):
+        for row in self.delivery_order:
+            if row.reference_delivery_note:
+                delivery_note = frappe.get_doc("Delivery Note", row.reference_delivery_note)
+                if delivery_note.docstatus == 0:
+                    delivery_note.submit()
+                if delivery_note.docstatus == 1:
+                    delivery_note.cancel()
+
     def create_material_request(self):
         try:
             material_request = frappe.get_doc(
