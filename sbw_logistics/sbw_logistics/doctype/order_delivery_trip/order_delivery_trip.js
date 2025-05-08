@@ -41,7 +41,6 @@ const subdivisionMap = {
 
 frappe.ui.form.on('Order Delivery Trip', {
   refresh (frm) {
-   
     if (frm.doc.docstatus === 0) {
       frm.add_custom_button(
         __('Sales Order'),
@@ -55,13 +54,14 @@ frappe.ui.form.on('Order Delivery Trip', {
             setters: {
               company: frm.doc.company,
               set_warehouse: frm.doc.warehouse,
-              transaction_date: frappe.datetime.get_today()
+              delivery_date: undefined
             },
             get_query_filters: {
               docstatus: 1,
               company: frm.doc.company,
               set_warehouse: frm.doc.warehouse,
-              delivery_date: ["between", [frappe.datetime.get_today(), frappe.datetime.month_end()]]
+              delivery_date: ['<=', frappe.datetime.get_today()],
+              delivery_status: ['in', ['Not Delivered', 'Partially Delivered']]
             }
           })
         },
@@ -86,7 +86,7 @@ frappe.ui.form.on('Order Delivery Trip', {
                 message: __('Route optimized successfully'),
                 indicator: 'success'
               })
-              frm.reload_doc();
+              frm.reload_doc()
             } else {
               frappe.msgprint({
                 title: __('Error'),
