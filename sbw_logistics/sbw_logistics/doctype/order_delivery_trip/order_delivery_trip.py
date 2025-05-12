@@ -87,7 +87,7 @@ class OrderDeliveryTrip(Document):
                         "doctype": "Delivery Note",
                         "customer": customer,
                         "delivery_note_type": "Sales",
-                        "customer_address": order.address,
+                        "shipping_address_name": order.address,
                         "set_warehouse":f"{self.vehicle} - {frappe.db.get_value('Company', {'name': self.company}, 'abbr')}"
                     }
                 )
