@@ -308,6 +308,7 @@ def optimize_route(docname):
                 "sales_order": order.get("sales_order"),
                 "total_advance_amount": order.get("total_advance_amount"),
                 "stage": order.get("stage"),
+                "reference_delivery_note": order.get("reference_delivery_note"),
             },
         )
     recordDetails.save()
