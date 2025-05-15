@@ -1,0 +1,44 @@
+[
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Role",
+  "home_page": null,
+  "is_custom": 0,
+  "mobile_user": 1,
+  "modified": "2025-01-10 19:18:31.210638",
+  "name": "Delivery User",
+  "restrict_to_domain": null,
+  "role_name": "Delivery User",
+  "two_factor_auth": 0
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Role",
+  "home_page": null,
+  "is_custom": 0,
+  "mobile_user": 1,
+  "modified": "2025-01-10 19:18:31.178908",
+  "name": "Delivery Manager",
+  "restrict_to_domain": null,
+  "role_name": "Delivery Manager",
+  "two_factor_auth": 0
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Role",
+  "home_page": null,
+  "is_custom": 0,
+  "mobile_user": 0,
+  "modified": "2025-05-15 12:08:03.806178",
+  "name": "Delivery User ERP",
+  "restrict_to_domain": null,
+  "role_name": "Delivery User ERP",
+  "two_factor_auth": 0
+ }
+]

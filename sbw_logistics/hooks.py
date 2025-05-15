@@ -255,3 +255,7 @@ doc_events = {
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
+fixtures=[
+       {"dt": "Role", "filters": [["role_name", "in", ["Delivery User ERP", "Delivery Manager","Delivery User"]]]},
+    {"dt": "Custom DocPerm", "filters": [["role", "in", ["Delivery User ERP", "Delivery Manager","Delivery User"]]]},
+]
