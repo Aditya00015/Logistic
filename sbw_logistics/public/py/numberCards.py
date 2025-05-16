@@ -126,7 +126,7 @@ def completedTrip():
 def today_cash_collection_amount():
     filters = {
         "posting_date": today(),
-        "collection_type": "Cash",
+        "mode_of_collection": "Cash",
         "settled":0
 
     }
@@ -145,7 +145,7 @@ def today_cash_collection_amount():
 def today_total_cash_colletion_amount():
     filters = {
         "posting_date": today(),
-     #    "collection_type": "Cash",
+        "mode_of_collection": "Cash",
         "settled":0
 
     }
@@ -164,7 +164,7 @@ def today_total_cash_colletion_amount():
 @frappe.whitelist()
 def get_cash_collection_total(collection_type):
     filters = {
-        "collection_type": collection_type,
+        "mode_of_collection": collection_type,
         "settled":0
 
     }
@@ -192,7 +192,7 @@ def online_cash_collection():
 def cash_in_hand():
     filters = {
         "posting_date": today(),
-        "collection_type": "Cash",
+        "mode_of_collection": "Cash",
         "settled":0
     }
     if frappe.session.user != "Administrator":
