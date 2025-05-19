@@ -181,11 +181,14 @@ def get_cash_collection_total(collection_type):
 
 @frappe.whitelist()
 def cheque_cash_collection():
-    return get_cash_collection_total("Cheque")
+    message=get_cash_collection_total("Cheque")
+    return {"message":message}
 
 @frappe.whitelist()
 def online_cash_collection():
-    return get_cash_collection_total("Online")
+     message=get_cash_collection_total("Online")
+     return {"message":message}
+
 
 
 @frappe.whitelist()
