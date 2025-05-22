@@ -136,16 +136,18 @@ class customSalesOrder(SalesOrder):
         elif customerGroup in autoCustomerGroups:
             for item in self.items:
                 linked_warehouses = frappe.get_list(
-                    "Bin",
-                    filters={"item_code": item.item_code},
-                    fields=["warehouse"],
+                    "Warehouse",
+                    filters={
+                        "warehouse_type": ["not in", ["Transit", "Manufacturing"]],
+                        "company": self.company,
+                    },
+                    fields=["name"],
                 )
                 item_warehouses_map[item.item_code] = {
-                    warehouse["warehouse"]
+                    warehouse["name"]
                     for warehouse in linked_warehouses
-                    if warehouse["warehouse"] in valid_warehouses
+                    if warehouse["name"] in valid_warehouses
                 }
-
             if item_warehouses_map:
                 common_warehouses = list(
                     set.intersection(*item_warehouses_map.values())
@@ -165,11 +167,11 @@ class customSalesOrder(SalesOrder):
                         }
                         for data in common_warehouses
                     ]
-                    self.set_warehouse = nearestWarehouse(
-                        warehouses=finalWarehousedata, origins=customerCoords
-                    )
                     for item in self.items:
                         item.warehouse = nearestWarehouse(
+                        warehouses=finalWarehousedata, origins=customerCoords
+                    )
+                    self.set_warehouse = nearestWarehouse(
                         warehouses=finalWarehousedata, origins=customerCoords
                     )
                 else:
