@@ -222,6 +222,7 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
    "default": "Upcoming",
    "fieldname": "status",
    "fieldtype": "Select",
@@ -233,7 +234,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-05-12 15:57:45.469934",
+ "modified": "2025-05-23 18:36:35.058293",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Order Delivery Trip",
