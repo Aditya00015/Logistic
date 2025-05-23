@@ -139,6 +139,7 @@ doctype_js = {
 override_doctype_class = {
     "Sales Order": "sbw_logistics.public.py.salesOrder.customSalesOrder",
     "Warehouse": "sbw_logistics.public.py.customWarehouse.CustomWarehouse",
+    "Pricing Rule": "sbw_logistics.public.py.pricingRule.customPricingRule",
 }
 
 # Document Events
