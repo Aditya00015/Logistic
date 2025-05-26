@@ -20,17 +20,29 @@ class OrderDeliveryTrip(Document):
                     )
 
     def validate(self):
+        all_delivered = True
+        any_out_for_delivery = False
+
         for row in self.delivery_order:
             if row.stage == "Delivered" and row.reference_delivery_note:
-                delivery_note = frappe.get_doc(
-                    "Delivery Note", row.reference_delivery_note
-                )
+                delivery_note = frappe.get_doc("Delivery Note", row.reference_delivery_note)
                 if delivery_note.docstatus == 0:
                     delivery_note.submit()
                     frappe.msgprint(
                         f"Delivery Note {row.delivery_note} has been submitted.",
                         alert=True,
                     )
+
+            if row.stage == "Out for delivery":
+                any_out_for_delivery = True
+            if row.stage != "Delivered":
+                all_delivered = False
+
+        if all_delivered:
+            self.status = "Completed"
+        elif any_out_for_delivery:
+            self.status = "Started"
+
 
     @frappe.whitelist()
     def syncTotals(self):
@@ -101,6 +113,7 @@ class OrderDeliveryTrip(Document):
                             "warehouse": item.warehouse,
                             "against_sales_order": sales_order_doc.get("name"),
                             "so_detail": item.name,
+                            "is_free_item": item.is_free_item
                         },
                     )
 
