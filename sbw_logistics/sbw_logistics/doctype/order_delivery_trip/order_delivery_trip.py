@@ -117,6 +117,16 @@ class OrderDeliveryTrip(Document):
                         },
                     )
 
+                for salesPerson in sales_order_doc.get("sales_team"):
+                    delivery_note.append(
+                        "sales_team",
+                        {
+                            "sales_person": salesPerson.sales_person,
+                            "allocated_percentage": salesPerson.allocated_percentage,
+                            "allocated_amount": salesPerson.allocated_amount,
+                        },
+                    )
+
                 delivery_note.driver = self.driver
                 delivery_note.vehicle_no = self.vehicle
                 delivery_note.distance = self.total_estimated_distance
