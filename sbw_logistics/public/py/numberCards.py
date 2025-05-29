@@ -192,26 +192,41 @@ def totalPartialOrder(type="Self",teamMember=None, period=None, start_date=None,
 
 # Total trips
 @frappe.whitelist()
-def upcomingTrip():
+def upcomingTrip(type="Self", teamMember=None, period=None, start_date=None, end_date=None):
      if frappe.session.user == "Administrator":
-          totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Upcoming"})
+          totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Upcoming", "creation": get_creation_date_filter(period, start_date, end_date)})
           return totaltrips
      else:
-          totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Upcoming", "employee": logged_in_user_details(frappe.session.user)["employee"]})
-          return totaltrips
+          if type == "Self":
+            totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Upcoming", "employee": logged_in_user_details(frappe.session.user)["employee"], "creation": get_creation_date_filter(period, start_date, end_date)})
+            return totaltrips
+          else:
+            if teamMember is None:
+                for employees in getTeamMembers():
+                    totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Upcoming", "employee": employees.get("name"), "creation": get_creation_date_filter(period, start_date, end_date)})
+                return totaltrips
+            else:
+                totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Upcoming", "employee": teamMember, "creation": get_creation_date_filter(period, start_date, end_date)})
+                return totaltrips
 
 # Total Completed Trips
 @frappe.whitelist()
-def completedTrip():
+def completedTrip(type="Self", teamMember=None, period=None, start_date=None, end_date=None):
      if frappe.session.user == "Administrator":
-          totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Completed"})
+          totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Completed", "creation": get_creation_date_filter(period, start_date, end_date)})
           return totaltrips
      else:
-          totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Completed", "employee": logged_in_user_details(frappe.session.user)["employee"]})
-          return totaltrips
-
-
-
+          if type == "Self":
+            totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Completed", "employee": logged_in_user_details(frappe.session.user)["employee"], "creation": get_creation_date_filter(period, start_date, end_date)})
+            return totaltrips
+          else:
+            if teamMember is None:
+                for employees in getTeamMembers():
+                    totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Completed", "employee": employees.get("name"), "creation": get_creation_date_filter(period, start_date, end_date)})
+                return totaltrips
+            else:
+                totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Completed", "employee": teamMember, "creation": get_creation_date_filter(period, start_date, end_date)})
+                return totaltrips
 
 
 @frappe.whitelist()
