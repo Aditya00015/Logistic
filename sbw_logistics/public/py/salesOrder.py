@@ -23,7 +23,8 @@ class customSalesOrder(SalesOrder):
         self.db_set("custom_submission_date", self.custom_submission_date)
 
         super().on_submit()
-
+ 
+    #Validate Logic 
     def validate(self):
         customerGroup = get_party_details(self.customer).get("customer_group")
         warehouseFields = frappe.get_meta("Warehouse").get("fields")
