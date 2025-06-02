@@ -89,7 +89,6 @@ class customSalesOrder(SalesOrder):
                 fields=["name"],
             )
         valid_warehouses = {w["name"] for w in warehouses}
-        frappe.msgprint(f"Valid Warehouses: {', '.join(valid_warehouses)}")
         item_warehouses_map = {}
         if customerGroup in autoCustomerGroups and checkStock:
             for item in self.items:
