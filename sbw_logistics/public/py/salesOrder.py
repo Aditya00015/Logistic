@@ -27,6 +27,7 @@ class customSalesOrder(SalesOrder):
     #Validate Logic 
     def validate(self):
         customerGroup = get_party_details(self.customer).get("customer_group")
+        frappe.msgprint(customerGroup)
         warehouseFields = frappe.get_meta("Warehouse").get("fields")
         warehouseField = None
         customerFieldValue = None
