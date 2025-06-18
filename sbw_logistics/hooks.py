@@ -156,7 +156,11 @@ override_doctype_class = {
 doc_events = {
     "Vehicle": {
         "after_insert": "sbw_logistics.public.py.vehicle.enqueue_warehouse_creation",
-    }
+    },
+    "Sales Order": {
+        "on_submit": "sbw_logistics.public.py.salesOrder.SalesOrderSubmission",
+        "validate": "sbw_logistics.public.py.salesOrder.salesOrderValidation",
+    },
 }
 
 
@@ -256,7 +260,21 @@ doc_events = {
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
-fixtures=[
-       {"dt": "Role", "filters": [["role_name", "in", ["Delivery User ERP", "Delivery Manager","Delivery User"]]]},
-    {"dt": "Custom DocPerm", "filters": [["role", "in", ["Delivery User ERP", "Delivery Manager","Delivery User"]]]},
+fixtures = [
+    {
+        "dt": "Role",
+        "filters": [
+            [
+                "role_name",
+                "in",
+                ["Delivery User ERP", "Delivery Manager", "Delivery User"],
+            ]
+        ],
+    },
+    {
+        "dt": "Custom DocPerm",
+        "filters": [
+            ["role", "in", ["Delivery User ERP", "Delivery Manager", "Delivery User"]]
+        ],
+    },
 ]
