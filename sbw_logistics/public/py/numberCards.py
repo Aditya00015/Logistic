@@ -8,7 +8,7 @@ from frappe.utils import today
 def totalOrder(
     type="Self", teamMember=None, period=None, start_date=None, end_date=None
 ):
-    result = {"totalOrder": 0, "DeliveryNotes": []}
+    result = {"value": 0, "DeliveryNotes": []}
     if frappe.session.user == "Administrator":
         deliveryTripRecords = frappe.get_list(
             "Order Delivery Trip",
@@ -19,7 +19,7 @@ def totalOrder(
             fields=["*"],
         )
         for records in deliveryTripRecords:
-            result["totalOrder"] += len(
+            result["value"] += len(
                 frappe.get_doc("Order Delivery Trip", records.name).get(
                     "delivery_order"
                 )
@@ -40,7 +40,7 @@ def totalOrder(
                 fields=["*"],
             )
             for records in deliveryTripRecords:
-                result["totalOrder"] += len(
+                result["value"] += len(
                     frappe.get_doc("Order Delivery Trip", records.name).get(
                         "delivery_order"
                     )
@@ -64,7 +64,7 @@ def totalOrder(
                         fields=["*"],
                     )
                     for records in deliveryTripRecords:
-                        result["totalOrder"] += len(
+                        result["value"] += len(
                             frappe.get_doc("Order Delivery Trip", records.name).get(
                                 "delivery_order"
                             )
@@ -85,9 +85,9 @@ def totalOrder(
                     },
                     fields=["*"],
                 )
-                totalOrder = 0
+                value = 0
                 for records in deliveryTripRecords:
-                    result["totalOrder"] += len(
+                    result["value"] += len(
                         frappe.get_doc("Order Delivery Trip", records.name).get(
                             "delivery_order"
                         )
@@ -103,7 +103,7 @@ def totalOrder(
 def totalCompletedOrder(
     type="Self", teamMember=None, period=None, start_date=None, end_date=None
 ):
-    result = {"totalOrder": 0, "DeliveryNotes": []}
+    result = {"value": 0, "DeliveryNotes": []}
     if frappe.session.user == "Administrator":
         deliveryTripRecords = frappe.get_list(
             "Order Delivery Trip",
@@ -118,7 +118,7 @@ def totalCompletedOrder(
                 "delivery_order"
             ):
                 if orders.stage == "Delivered":
-                    result["totalOrder"] += 1
+                    result["value"] += 1
                     result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
         return result
     else:
@@ -137,7 +137,7 @@ def totalCompletedOrder(
                     "delivery_order"
                 ):
                     if orders.stage == "Delivered":
-                        result["totalOrder"] += 1
+                        result["value"] += 1
                         result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
             return result
         else:
@@ -159,7 +159,7 @@ def totalCompletedOrder(
                             "Order Delivery Trip", records.name
                         ).get("delivery_order"):
                             if orders.stage == "Delivered":
-                                result["totalOrder"] += 1
+                                result["value"] += 1
                                 result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
                 return result
             else:
@@ -179,7 +179,7 @@ def totalCompletedOrder(
                         "Order Delivery Trip", records.name
                     ).get("delivery_order"):
                         if orders.stage == "Delivered":
-                            result["totalOrder"] += 1
+                            result["value"] += 1
                             result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
                 return result
 
@@ -188,7 +188,7 @@ def totalCompletedOrder(
 def totalPendingOrder(
     type="Self", teamMember=None, period=None, start_date=None, end_date=None
 ):
-    result = {"totalOrder": 0, "DeliveryNotes": []}
+    result = {"value": 0, "DeliveryNotes": []}
     if frappe.session.user == "Administrator":
         deliveryTripRecords = frappe.get_list(
             "Order Delivery Trip",
@@ -203,7 +203,7 @@ def totalPendingOrder(
                 "delivery_order"
             ):
                 if orders.stage != "Delivered":
-                    result["totalOrder"] += 1
+                    result["value"] += 1
                     result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
         return result
     else:
@@ -222,7 +222,7 @@ def totalPendingOrder(
                     "delivery_order"
                 ):
                     if orders.stage != "Delivered":
-                        result["totalOrder"] += 1
+                        result["value"] += 1
                         result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
             return result
         else:
@@ -244,7 +244,7 @@ def totalPendingOrder(
                             "Order Delivery Trip", records.name
                         ).get("delivery_order"):
                             if orders.stage != "Delivered":
-                                result["totalOrder"] += 1
+                                result["value"] += 1
                                 result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
                 return result
             else:
@@ -264,7 +264,7 @@ def totalPendingOrder(
                         "Order Delivery Trip", records.name
                     ).get("delivery_order"):
                         if orders.stage != "Delivered":
-                            result["totalOrder"] += 1
+                            result["value"] += 1
                             result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
                 return result
 
@@ -273,7 +273,7 @@ def totalPendingOrder(
 def totalRejectedOrder(
     type="Self", teamMember=None, period=None, start_date=None, end_date=None
 ):
-    result = {"totalOrder": 0, "DeliveryNotes": []}
+    result = {"value": 0, "DeliveryNotes": []}
     if frappe.session.user == "Administrator":
         deliveryTripRecords = frappe.get_list(
             "Order Delivery Trip",
@@ -288,7 +288,7 @@ def totalRejectedOrder(
                 "delivery_order"
             ):
                 if orders.stage == "Rejected":
-                    result["totalOrder"] += 1
+                    result["value"] += 1
                     result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
         return result
     else:
@@ -307,7 +307,7 @@ def totalRejectedOrder(
                     "delivery_order"
                 ):
                     if orders.stage == "Rejected":
-                        result["totalOrder"] += 1
+                        result["value"] += 1
                         result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
             return result   
         else:
@@ -329,7 +329,7 @@ def totalRejectedOrder(
                             "Order Delivery Trip", records.name
                         ).get("delivery_order"):
                             if orders.stage == "Rejected":
-                                result["totalOrder"] += 1
+                                result["value"] += 1
                                 result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
                     return result
             else:
@@ -349,7 +349,7 @@ def totalRejectedOrder(
                         "Order Delivery Trip", records.name
                     ).get("delivery_order"):
                         if orders.stage == "Rejected":
-                            result["totalOrder"] += 1
+                            result["value"] += 1
                             result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
                 return result
 
@@ -358,7 +358,7 @@ def totalRejectedOrder(
 def totalPartialOrder(
     type="Self", teamMember=None, period=None, start_date=None, end_date=None
 ):
-    result = {"totalOrder": 0, "DeliveryNotes": []}
+    result = {"value": 0, "DeliveryNotes": []}
     if frappe.session.user == "Administrator":
         deliveryTripRecords = frappe.get_list(
             "Order Delivery Trip",
@@ -373,7 +373,7 @@ def totalPartialOrder(
                 "delivery_order"
             ):
                 if orders.stage == "Partially Delivered":
-                    result["totalOrder"] += 1
+                    result["value"] += 1
                     result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
         return result
     else:
@@ -392,7 +392,7 @@ def totalPartialOrder(
                     "delivery_order"
                 ):
                     if orders.stage == "Partially Delivered":
-                        result["totalOrder"] += 1
+                        result["value"] += 1
                         result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
             return result
         else:
@@ -414,7 +414,7 @@ def totalPartialOrder(
                             "Order Delivery Trip", records.name
                         ).get("delivery_order"):
                             if orders.stage == "Partially Delivered":
-                                result["totalOrder"] += 1
+                                result["value"] += 1
                                 result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
                     return result
             else:
@@ -434,7 +434,7 @@ def totalPartialOrder(
                         "Order Delivery Trip", records.name
                     ).get("delivery_order"):
                         if orders.stage == "Partially Delivered":
-                            result["totalOrder"] += 1
+                            result["value"] += 1
                             result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
                 return result
 
