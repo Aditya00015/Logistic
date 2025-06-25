@@ -25,7 +25,9 @@ class OrderDeliveryTrip(Document):
 
         for row in self.delivery_order:
             if row.stage == "Delivered" and row.reference_delivery_note:
-                delivery_note = frappe.get_doc("Delivery Note", row.reference_delivery_note)
+                delivery_note = frappe.get_doc(
+                    "Delivery Note", row.reference_delivery_note
+                )
                 if delivery_note.docstatus == 0:
                     delivery_note.submit()
                     frappe.msgprint(
@@ -42,7 +44,6 @@ class OrderDeliveryTrip(Document):
             self.status = "Completed"
         elif any_out_for_delivery:
             self.status = "Started"
-
 
     @frappe.whitelist()
     def syncTotals(self):
@@ -67,7 +68,9 @@ class OrderDeliveryTrip(Document):
     def on_cancel(self):
         for row in self.delivery_order:
             if row.reference_delivery_note:
-                delivery_note = frappe.get_doc("Delivery Note", row.reference_delivery_note)
+                delivery_note = frappe.get_doc(
+                    "Delivery Note", row.reference_delivery_note
+                )
                 if delivery_note.docstatus == 0:
                     delivery_note.submit()
                 if delivery_note.docstatus == 1:
@@ -100,7 +103,7 @@ class OrderDeliveryTrip(Document):
                         "customer": customer,
                         "delivery_note_type": "Sales",
                         "shipping_address_name": order.address,
-                        "set_warehouse":f"{self.vehicle} - {frappe.db.get_value('Company', {'name': self.company}, 'abbr')}"
+                        "set_warehouse": f"{self.vehicle} - {frappe.db.get_value('Company', {'name': self.company}, 'abbr')}",
                     }
                 )
                 for item in sales_order_doc.get("items"):
@@ -113,7 +116,7 @@ class OrderDeliveryTrip(Document):
                             "warehouse": item.warehouse,
                             "against_sales_order": sales_order_doc.get("name"),
                             "so_detail": item.name,
-                            "is_free_item": item.is_free_item
+                            "is_free_item": item.is_free_item,
                         },
                     )
 
@@ -130,7 +133,9 @@ class OrderDeliveryTrip(Document):
                 delivery_note.driver = self.driver
                 delivery_note.vehicle_no = self.vehicle
                 delivery_note.distance = self.total_estimated_distance
-                delivery_note.custom_advance_amount = fetchAdvanceAmount(order.sales_order)
+                delivery_note.custom_advance_amount = fetchAdvanceAmount(
+                    order.sales_order
+                )
                 delivery_note.insert()
                 frappe.db.commit()
                 for delivery_order_row in self.delivery_order:
@@ -185,6 +190,7 @@ class OrderDeliveryTrip(Document):
         self.total_estimated_distance = total_distance
         self.total_advance_amount = total_advance_amount
         self.total_billable_amount = total_billable_amount
+
 
 # Fetching & Mapping Sales Order
 @frappe.whitelist()
