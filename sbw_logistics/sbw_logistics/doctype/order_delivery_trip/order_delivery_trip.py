@@ -19,6 +19,18 @@ class OrderDeliveryTrip(Document):
                         alert=True,
                     )
 
+    def on_cancel(self):
+        for row in self.delivery_order:
+            if row.reference_delivery_note:
+                delivery_note = frappe.get_doc(
+                    "Delivery Note", row.reference_delivery_note
+                )
+                if delivery_note.docstatus == 0:
+                    delivery_note.submit()
+                if delivery_note.docstatus == 1:
+                    delivery_note.cancel()
+        frappe.db.commit()
+
     def validate(self):
         all_delivered = True
         any_out_for_delivery = False
@@ -130,9 +142,23 @@ class OrderDeliveryTrip(Document):
                         },
                     )
 
+                for taxes in sales_order_doc.get("taxes"):
+                    delivery_note.append(
+                        "taxes",
+                        {
+                            "charge_type": taxes.charge_type,
+                            "account_head": taxes.account_head,
+                            "description": taxes.description,
+                            "rate": taxes.rate,
+                            "tax_amount": taxes.tax_amount,
+                        },
+                    )
+
                 delivery_note.driver = self.driver
                 delivery_note.vehicle_no = self.vehicle
                 delivery_note.distance = self.total_estimated_distance
+                delivery_note.tax_category = sales_order_doc.tax_category
+                delivery_note.taxes_and_charges = sales_order_doc.taxes_and_charges
                 delivery_note.custom_advance_amount = fetchAdvanceAmount(
                     order.sales_order
                 )
