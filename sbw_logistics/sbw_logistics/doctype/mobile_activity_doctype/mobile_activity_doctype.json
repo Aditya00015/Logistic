@@ -15,7 +15,8 @@
   "deviceid",
   "ip",
   "creation_time",
-  "status"
+  "status",
+  "changes"
  ],
  "fields": [
   {
@@ -78,11 +79,16 @@
    "fieldname": "subject",
    "fieldtype": "Data",
    "label": "Subject"
+  },
+  {
+   "fieldname": "changes",
+   "fieldtype": "Small Text",
+   "label": "changes"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-05-01 18:12:37.092238",
+ "modified": "2025-05-23 11:06:58.910140",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Mobile Activity Doctype",

@@ -2,310 +2,617 @@ import frappe
 from silverblue_otp.utils.commonAPIs import logged_in_user_details
 from frappe.utils import today
 
+
 # Total Orders
 @frappe.whitelist()
-def totalOrder(type="Self", teamMember=None, period=None, start_date=None, end_date=None):
-     if frappe.session.user == "Administrator":
-          deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-          totalOrder = 0
-          for records in deliveryTripRecords:
-               totalOrder += len(frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"))
-          return totalOrder
-     else:
-          if type == "Self":
-            deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": logged_in_user_details(frappe.session.user)["employee"], "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-            totalOrder = 0
+def totalOrder(
+    type="Self", teamMember=None, period=None, start_date=None, end_date=None
+):
+    result = {"value": 0, "DeliveryNotes": []}
+    if frappe.session.user == "Administrator":
+        deliveryTripRecords = frappe.get_list(
+            "Order Delivery Trip",
+            filters={
+                "docstatus": 1,
+                "creation": get_creation_date_filter(period, start_date, end_date),
+            },
+            fields=["*"],
+        )
+        for records in deliveryTripRecords:
+            result["value"] += len(
+                frappe.get_doc("Order Delivery Trip", records.name).get(
+                    "delivery_order"
+                )
+            )
+            if frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                for order in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                    result["DeliveryNotes"].append(order)
+        return result
+    else:
+        if type == "Self":
+            deliveryTripRecords = frappe.get_list(
+                "Order Delivery Trip",
+                filters={
+                    "docstatus": 1,
+                    "employee": logged_in_user_details(frappe.session.user)["employee"],
+                    "creation": get_creation_date_filter(period, start_date, end_date),
+                },
+                fields=["*"],
+            )
             for records in deliveryTripRecords:
-                totalOrder += len(frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"))
-            return totalOrder
-          else:
+                result["value"] += len(
+                    frappe.get_doc("Order Delivery Trip", records.name).get(
+                        "delivery_order"
+                    )
+                )
+                if frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                    for order in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                        result["DeliveryNotes"].append(order.get("reference_delivery_note"))
+            return result
+        else:
             if teamMember is None:
                 for employees in getTeamMembers():
-                    deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": employees.get("name"), "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-                    totalOrder = 0
+                    deliveryTripRecords = frappe.get_list(
+                        "Order Delivery Trip",
+                        filters={
+                            "docstatus": 1,
+                            "employee": employees.get("name"),
+                            "creation": get_creation_date_filter(
+                                period, start_date, end_date
+                            ),
+                        },
+                        fields=["*"],
+                    )
                     for records in deliveryTripRecords:
-                        totalOrder += len(frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"))
-                return totalOrder
+                        result["value"] += len(
+                            frappe.get_doc("Order Delivery Trip", records.name).get(
+                                "delivery_order"
+                            )
+                        )
+                        if frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                            for order in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                                result["DeliveryNotes"].append(order)
+                    return result
             else:
-                deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": teamMember, "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-                totalOrder = 0
+                deliveryTripRecords = frappe.get_list(
+                    "Order Delivery Trip",
+                    filters={
+                        "docstatus": 1,
+                        "employee": teamMember,
+                        "creation": get_creation_date_filter(
+                            period, start_date, end_date
+                        ),
+                    },
+                    fields=["*"],
+                )
+                value = 0
                 for records in deliveryTripRecords:
-                    totalOrder += len(frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"))
-                return totalOrder
+                    result["value"] += len(
+                        frappe.get_doc("Order Delivery Trip", records.name).get(
+                            "delivery_order"
+                        )
+                    )
+                    if frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                        for order in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                            result["DeliveryNotes"].append(order)
+                return result
+
 
 # Total Completed Orders
 @frappe.whitelist()
-def totalCompletedOrder(type="Self", teamMember=None, period=None, start_date=None, end_date=None):
-     if frappe.session.user == "Administrator":
-          deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-          totalOrder = 0
-          for records in deliveryTripRecords:
-               for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                    if orders.stage == "Delivered":
-                         totalOrder += 1
-          return totalOrder
-     else:
-          if type == "Self":
-            deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": logged_in_user_details(frappe.session.user)["employee"], "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-            totalOrder = 0
+def totalCompletedOrder(
+    type="Self", teamMember=None, period=None, start_date=None, end_date=None
+):
+    result = {"value": 0, "DeliveryNotes": []}
+    if frappe.session.user == "Administrator":
+        deliveryTripRecords = frappe.get_list(
+            "Order Delivery Trip",
+            filters={
+                "docstatus": 1,
+                "creation": get_creation_date_filter(period, start_date, end_date),
+            },
+            fields=["*"],
+        )
+        for records in deliveryTripRecords:
+            for orders in frappe.get_doc("Order Delivery Trip", records.name).get(
+                "delivery_order"
+            ):
+                if orders.stage == "Delivered":
+                    result["value"] += 1
+                    result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+        return result
+    else:
+        if type == "Self":
+            deliveryTripRecords = frappe.get_list(
+                "Order Delivery Trip",
+                filters={
+                    "docstatus": 1,
+                    "employee": logged_in_user_details(frappe.session.user)["employee"],
+                    "creation": get_creation_date_filter(period, start_date, end_date),
+                },
+                fields=["*"],
+            )
             for records in deliveryTripRecords:
-                for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                        if orders.stage == "Delivered":
-                            totalOrder += 1
-            return totalOrder
-          else:
+                for orders in frappe.get_doc("Order Delivery Trip", records.name).get(
+                    "delivery_order"
+                ):
+                    if orders.stage == "Delivered":
+                        result["value"] += 1
+                        result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+            return result
+        else:
             if teamMember is None:
                 for employees in getTeamMembers():
-                    deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": employees.get("name"), "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-                    totalOrder = 0
+                    deliveryTripRecords = frappe.get_list(
+                        "Order Delivery Trip",
+                        filters={
+                            "docstatus": 1,
+                            "employee": employees.get("name"),
+                            "creation": get_creation_date_filter(
+                                period, start_date, end_date
+                            ),
+                        },
+                        fields=["*"],
+                    )
                     for records in deliveryTripRecords:
-                        for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                                if orders.stage == "Delivered":
-                                    totalOrder += 1
-                return totalOrder
-            else:
-                deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": teamMember, "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-                totalOrder = 0
-                for records in deliveryTripRecords:
-                    for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                        for orders in frappe.get_doc(
+                            "Order Delivery Trip", records.name
+                        ).get("delivery_order"):
                             if orders.stage == "Delivered":
-                                totalOrder += 1
-                return totalOrder
-     
+                                result["value"] += 1
+                                result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+                return result
+            else:
+                deliveryTripRecords = frappe.get_list(
+                    "Order Delivery Trip",
+                    filters={
+                        "docstatus": 1,
+                        "employee": teamMember,
+                        "creation": get_creation_date_filter(
+                            period, start_date, end_date
+                        ),
+                    },
+                    fields=["*"],
+                )
+                for records in deliveryTripRecords:
+                    for orders in frappe.get_doc(
+                        "Order Delivery Trip", records.name
+                    ).get("delivery_order"):
+                        if orders.stage == "Delivered":
+                            result["value"] += 1
+                            result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+                return result
+
 # Total Pending Orders
 @frappe.whitelist()
-def totalPendingOrder(type="Self",teamMember=None, period=None, start_date=None, end_date=None):
-     if frappe.session.user == "Administrator":
-          deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-          totalOrder = 0
-          for records in deliveryTripRecords:
-               for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                    if orders.stage != "Delivered":
-                         totalOrder += 1
-          return totalOrder
-     else:
-          if type == "Self":
-            deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": logged_in_user_details(frappe.session.user)["employee"], "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-            totalOrder = 0
+def totalPendingOrder(
+    type="Self", teamMember=None, period=None, start_date=None, end_date=None
+):
+    result = {"value": 0, "DeliveryNotes": []}
+    if frappe.session.user == "Administrator":
+        deliveryTripRecords = frappe.get_list(
+            "Order Delivery Trip",
+            filters={
+                "docstatus": 1,
+                "creation": get_creation_date_filter(period, start_date, end_date),
+            },
+            fields=["*"],
+        )
+        for records in deliveryTripRecords:
+            for orders in frappe.get_doc("Order Delivery Trip", records.name).get(
+                "delivery_order"
+            ):
+                if orders.stage != "Delivered":
+                    result["value"] += 1
+                    result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+        return result
+    else:
+        if type == "Self":
+            deliveryTripRecords = frappe.get_list(
+                "Order Delivery Trip",
+                filters={
+                    "docstatus": 1,
+                    "employee": logged_in_user_details(frappe.session.user)["employee"],
+                    "creation": get_creation_date_filter(period, start_date, end_date),
+                },
+                fields=["*"],
+            )
             for records in deliveryTripRecords:
-                for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                        if orders.stage != "Delivered":
-                            totalOrder += 1
-            return totalOrder
-          else:
+                for orders in frappe.get_doc("Order Delivery Trip", records.name).get(
+                    "delivery_order"
+                ):
+                    if orders.stage != "Delivered":
+                        result["value"] += 1
+                        result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+            return result
+        else:
             if teamMember is None:
                 for employees in getTeamMembers():
-                    deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": employees.get("name"), "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-                    totalOrder = 0
+                    deliveryTripRecords = frappe.get_list(
+                        "Order Delivery Trip",
+                        filters={
+                            "docstatus": 1,
+                            "employee": employees.get("name"),
+                            "creation": get_creation_date_filter(
+                                period, start_date, end_date
+                            ),
+                        },
+                        fields=["*"],
+                    )
                     for records in deliveryTripRecords:
-                        for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                                if orders.stage != "Delivered":
-                                    totalOrder += 1
-                return totalOrder
-            else:
-                deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": teamMember, "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-                totalOrder = 0
-                for records in deliveryTripRecords:
-                    for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                        for orders in frappe.get_doc(
+                            "Order Delivery Trip", records.name
+                        ).get("delivery_order"):
                             if orders.stage != "Delivered":
-                                totalOrder += 1
-                return totalOrder
-     
+                                result["value"] += 1
+                                result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+                return result
+            else:
+                deliveryTripRecords = frappe.get_list(
+                    "Order Delivery Trip",
+                    filters={
+                        "docstatus": 1,
+                        "employee": teamMember,
+                        "creation": get_creation_date_filter(
+                            period, start_date, end_date
+                        ),
+                    },
+                    fields=["*"],
+                )
+                for records in deliveryTripRecords:
+                    for orders in frappe.get_doc(
+                        "Order Delivery Trip", records.name
+                    ).get("delivery_order"):
+                        if orders.stage != "Delivered":
+                            result["value"] += 1
+                            result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+                return result
+
 # Total Rejected Orders
 @frappe.whitelist()
-def totalRejectedOrder(type="Self",teamMember=None, period=None, start_date=None, end_date=None):
-     if frappe.session.user == "Administrator":
-          deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-          totalOrder = 0
-          for records in deliveryTripRecords:
-               for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                    if orders.stage == "Rejected":
-                         totalOrder += 1
-          return totalOrder
-     else:
-          if type == "Self":
-            deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": logged_in_user_details(frappe.session.user)["employee"], "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-            totalOrder = 0
+def totalRejectedOrder(
+    type="Self", teamMember=None, period=None, start_date=None, end_date=None
+):
+    result = {"value": 0, "DeliveryNotes": []}
+    if frappe.session.user == "Administrator":
+        deliveryTripRecords = frappe.get_list(
+            "Order Delivery Trip",
+            filters={
+                "docstatus": 1,
+                "creation": get_creation_date_filter(period, start_date, end_date),
+            },
+            fields=["*"],
+        )
+        for records in deliveryTripRecords:
+            for orders in frappe.get_doc("Order Delivery Trip", records.name).get(
+                "delivery_order"
+            ):
+                if orders.stage == "Rejected":
+                    result["value"] += 1
+                    result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+        return result
+    else:
+        if type == "Self":
+            deliveryTripRecords = frappe.get_list(
+                "Order Delivery Trip",
+                filters={
+                    "docstatus": 1,
+                    "employee": logged_in_user_details(frappe.session.user)["employee"],
+                    "creation": get_creation_date_filter(period, start_date, end_date),
+                },
+                fields=["*"],
+            )
             for records in deliveryTripRecords:
-                for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                        if orders.stage == "Rejected":
-                            totalOrder += 1
-            return totalOrder
-          else:
+                for orders in frappe.get_doc("Order Delivery Trip", records.name).get(
+                    "delivery_order"
+                ):
+                    if orders.stage == "Rejected":
+                        result["value"] += 1
+                        result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+            return result   
+        else:
             if teamMember is None:
                 for employees in getTeamMembers():
-                    deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": employees.get("name"), "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-                    totalOrder = 0
+                    deliveryTripRecords = frappe.get_list(
+                        "Order Delivery Trip",
+                        filters={
+                            "docstatus": 1,
+                            "employee": employees.get("name"),
+                            "creation": get_creation_date_filter(
+                                period, start_date, end_date
+                            ),
+                        },
+                        fields=["*"],
+                    )
                     for records in deliveryTripRecords:
-                        for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                                if orders.stage == "Rejected":
-                                    totalOrder += 1
-                return totalOrder
-            else:
-                deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": teamMember, "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-                totalOrder = 0
-                for records in deliveryTripRecords:
-                    for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                        for orders in frappe.get_doc(
+                            "Order Delivery Trip", records.name
+                        ).get("delivery_order"):
                             if orders.stage == "Rejected":
-                                totalOrder += 1
-                return totalOrder
-     
+                                result["value"] += 1
+                                result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+                    return result
+            else:
+                deliveryTripRecords = frappe.get_list(
+                    "Order Delivery Trip",
+                    filters={
+                        "docstatus": 1,
+                        "employee": teamMember,
+                        "creation": get_creation_date_filter(
+                            period, start_date, end_date
+                        ),
+                    },
+                    fields=["*"],
+                )
+                for records in deliveryTripRecords:
+                    for orders in frappe.get_doc(
+                        "Order Delivery Trip", records.name
+                    ).get("delivery_order"):
+                        if orders.stage == "Rejected":
+                            result["value"] += 1
+                            result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+                return result
+
 # Total Partially delivered Orders
 @frappe.whitelist()
-def totalPartialOrder(type="Self",teamMember=None, period=None, start_date=None, end_date=None):
-     if frappe.session.user == "Administrator":
-          deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-          totalOrder = 0
-          for records in deliveryTripRecords:
-               for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                    if orders.stage == "Partially Delivered":
-                         totalOrder += 1
-          return totalOrder
-     else:
-          if type == "Self":
-            deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": logged_in_user_details(frappe.session.user)["employee"], "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-            totalOrder = 0
+def totalPartialOrder(
+    type="Self", teamMember=None, period=None, start_date=None, end_date=None
+):
+    result = {"value": 0, "DeliveryNotes": []}
+    if frappe.session.user == "Administrator":
+        deliveryTripRecords = frappe.get_list(
+            "Order Delivery Trip",
+            filters={
+                "docstatus": 1,
+                "creation": get_creation_date_filter(period, start_date, end_date),
+            },
+            fields=["*"],
+        )
+        for records in deliveryTripRecords:
+            for orders in frappe.get_doc("Order Delivery Trip", records.name).get(
+                "delivery_order"
+            ):
+                if orders.stage == "Partially Delivered":
+                    result["value"] += 1
+                    result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+        return result
+    else:
+        if type == "Self":
+            deliveryTripRecords = frappe.get_list(
+                "Order Delivery Trip",
+                filters={
+                    "docstatus": 1,
+                    "employee": logged_in_user_details(frappe.session.user)["employee"],
+                    "creation": get_creation_date_filter(period, start_date, end_date),
+                },
+                fields=["*"],
+            )
             for records in deliveryTripRecords:
-                for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                        if orders.stage == "Partially Delivered":
-                            totalOrder += 1
-            return totalOrder
-          else:
+                for orders in frappe.get_doc("Order Delivery Trip", records.name).get(
+                    "delivery_order"
+                ):
+                    if orders.stage == "Partially Delivered":
+                        result["value"] += 1
+                        result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+            return result
+        else:
             if teamMember is None:
                 for employees in getTeamMembers():
-                    deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": employees.get("name"), "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-                    totalOrder = 0
+                    deliveryTripRecords = frappe.get_list(
+                        "Order Delivery Trip",
+                        filters={
+                            "docstatus": 1,
+                            "employee": employees.get("name"),
+                            "creation": get_creation_date_filter(
+                                period, start_date, end_date
+                            ),
+                        },
+                        fields=["*"],
+                    )
                     for records in deliveryTripRecords:
-                        for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
-                                if orders.stage == "Partially Delivered":
-                                    totalOrder += 1
-                return totalOrder
-            else:
-                deliveryTripRecords = frappe.get_list("Order Delivery Trip", filters={"docstatus": 1, "employee": teamMember, "creation": get_creation_date_filter(period, start_date, end_date)}, fields=["*"])
-                totalOrder = 0
-                for records in deliveryTripRecords:
-                    for orders in frappe.get_doc("Order Delivery Trip", records.name).get("delivery_order"):
+                        for orders in frappe.get_doc(
+                            "Order Delivery Trip", records.name
+                        ).get("delivery_order"):
                             if orders.stage == "Partially Delivered":
-                                totalOrder += 1
-                return totalOrder
-              
+                                result["value"] += 1
+                                result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+                    return result
+            else:
+                deliveryTripRecords = frappe.get_list(
+                    "Order Delivery Trip",
+                    filters={
+                        "docstatus": 1,
+                        "employee": teamMember,
+                        "creation": get_creation_date_filter(
+                            period, start_date, end_date
+                        ),
+                    },
+                    fields=["*"],
+                )
+                for records in deliveryTripRecords:
+                    for orders in frappe.get_doc(
+                        "Order Delivery Trip", records.name
+                    ).get("delivery_order"):
+                        if orders.stage == "Partially Delivered":
+                            result["value"] += 1
+                            result["DeliveryNotes"].append(orders.get("reference_delivery_note"))
+                return result
 
 # Total trips
 @frappe.whitelist()
-def upcomingTrip():
-     if frappe.session.user == "Administrator":
-          totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Upcoming"})
-          return totaltrips
-     else:
-          totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Upcoming", "employee": logged_in_user_details(frappe.session.user)["employee"]})
-          return totaltrips
+def upcomingTrip(
+    type="Self", teamMember=None, period=None, start_date=None, end_date=None
+):
+    if frappe.session.user == "Administrator":
+        totaltrips = frappe.db.count(
+            "Order Delivery Trip",
+            filters={
+                "docstatus": 1,
+                "status": "Upcoming",
+                "creation": get_creation_date_filter(period, start_date, end_date),
+            },
+        )
+        return totaltrips
+    else:
+        if type == "Self":
+            totaltrips = frappe.db.count(
+                "Order Delivery Trip",
+                filters={
+                    "docstatus": 1,
+                    "status": "Upcoming",
+                    "employee": logged_in_user_details(frappe.session.user)["employee"],
+                    "creation": get_creation_date_filter(period, start_date, end_date),
+                },
+            )
+            return totaltrips
+        else:
+            if teamMember is None:
+                for employees in getTeamMembers():
+                    totaltrips = frappe.db.count(
+                        "Order Delivery Trip",
+                        filters={
+                            "docstatus": 1,
+                            "status": "Upcoming",
+                            "employee": employees.get("name"),
+                            "creation": get_creation_date_filter(
+                                period, start_date, end_date
+                            ),
+                        },
+                    )
+                return totaltrips
+            else:
+                totaltrips = frappe.db.count(
+                    "Order Delivery Trip",
+                    filters={
+                        "docstatus": 1,
+                        "status": "Upcoming",
+                        "employee": teamMember,
+                        "creation": get_creation_date_filter(
+                            period, start_date, end_date
+                        ),
+                    },
+                )
+                return totaltrips
+
 
 # Total Completed Trips
 @frappe.whitelist()
-def completedTrip():
-     if frappe.session.user == "Administrator":
-          totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Completed"})
-          return totaltrips
-     else:
-          totaltrips = frappe.db.count("Order Delivery Trip", filters={"docstatus": 1, "status": "Completed", "employee": logged_in_user_details(frappe.session.user)["employee"]})
-          return totaltrips
-
-
-
+def completedTrip(
+    type="Self", teamMember=None, period=None, start_date=None, end_date=None
+):
+    if frappe.session.user == "Administrator":
+        totaltrips = frappe.db.count(
+            "Order Delivery Trip",
+            filters={
+                "docstatus": 1,
+                "status": "Completed",
+                "creation": get_creation_date_filter(period, start_date, end_date),
+            },
+        )
+        return totaltrips
+    else:
+        if type == "Self":
+            totaltrips = frappe.db.count(
+                "Order Delivery Trip",
+                filters={
+                    "docstatus": 1,
+                    "status": "Completed",
+                    "employee": logged_in_user_details(frappe.session.user)["employee"],
+                    "creation": get_creation_date_filter(period, start_date, end_date),
+                },
+            )
+            return totaltrips
+        else:
+            if teamMember is None:
+                for employees in getTeamMembers():
+                    totaltrips = frappe.db.count(
+                        "Order Delivery Trip",
+                        filters={
+                            "docstatus": 1,
+                            "status": "Completed",
+                            "employee": employees.get("name"),
+                            "creation": get_creation_date_filter(
+                                period, start_date, end_date
+                            ),
+                        },
+                    )
+                return totaltrips
+            else:
+                totaltrips = frappe.db.count(
+                    "Order Delivery Trip",
+                    filters={
+                        "docstatus": 1,
+                        "status": "Completed",
+                        "employee": teamMember,
+                        "creation": get_creation_date_filter(
+                            period, start_date, end_date
+                        ),
+                    },
+                )
+                return totaltrips
 
 
 @frappe.whitelist()
 def today_cash_collection_amount():
-    filters = {
-        "posting_date": today(),
-        "mode_of_collection": "Cash",
-        "settled":0
-
-    }
+    filters = {"posting_date": today(), "mode_of_collection": "Cash", "settled": 0}
 
     if frappe.session.user != "Administrator":
         filters["receiver"] = frappe.session.user
 
-    total = frappe.db.get_value(
-        "Cash Collection",
-        filters,
-        "SUM(amount)"
-    )
+    total = frappe.db.get_value("Cash Collection", filters, "SUM(amount)")
     return total or 0
+
 
 @frappe.whitelist()
 def today_total_cash_colletion_amount():
-    filters = {
-        "posting_date": today(),
-        "settled":0
-
-    }
+    filters = {"posting_date": today(), "settled": 0}
 
     if frappe.session.user != "Administrator":
         filters["receiver"] = frappe.session.user
 
-    total = frappe.db.get_value(
-        "Cash Collection",
-        filters,
-        "SUM(amount)"
-    )
+    total = frappe.db.get_value("Cash Collection", filters, "SUM(amount)")
     return total or 0
 
 
 @frappe.whitelist()
 def get_cash_collection_total(collection_type):
-    filters = {
-        "mode_of_collection": collection_type,
-        "settled":0
-
-    }
+    filters = {"mode_of_collection": collection_type, "settled": 0}
 
     if frappe.session.user != "Administrator":
         filters["receiver"] = frappe.session.user
 
-    total = frappe.db.get_value(
-        "Cash Collection",
-        filters,
-        "SUM(amount)"
-    )
+    total = frappe.db.get_value("Cash Collection", filters, "SUM(amount)")
     return total or 0
+
 
 @frappe.whitelist()
 def cheque_cash_collection():
-    message=get_cash_collection_total("Cheque")
-    return {"message":message}
+    message = get_cash_collection_total("Cheque")
+    return {"message": message}
+
 
 @frappe.whitelist()
 def online_cash_collection():
-     message=get_cash_collection_total("Online")
-     return {"message":message}
-
+    message = get_cash_collection_total("Online")
+    return {"message": message}
 
 
 @frappe.whitelist()
 def cash_in_hand():
-    filters = {
-        "posting_date": today(),
-        "mode_of_collection": "Cash",
-        "settled":0
-    }
+    filters = {"posting_date": today(), "mode_of_collection": "Cash", "settled": 0}
     if frappe.session.user != "Administrator":
         filters["receiver"] = frappe.session.user
-    total = frappe.db.get_value(
-        "Cash Collection",
-        filters,
-        "SUM(amount)"
-    )
+    total = frappe.db.get_value("Cash Collection", filters, "SUM(amount)")
     return total or 0
 
 
+# team filter for a cash collection
 
-
-#team filter for a cash collection
 
 def get_team_user_ids():
     """Return list of user IDs under the current user's sales team (including the user)."""
     from frappe.utils.nestedset import get_descendants_of
+
     user = frappe.session.user
     employee_id = frappe.db.get_value("Employee", {"user_id": user})
     if not employee_id:
@@ -316,17 +623,14 @@ def get_team_user_ids():
     team_sales_persons = get_descendants_of("Sales Person", sales_person) or []
     sales_person_names = team_sales_persons + [sales_person]
     employee_ids = frappe.db.get_all(
-        "Sales Person", 
-        filters={"name": ["in", sales_person_names]}, 
-        pluck="employee"
+        "Sales Person", filters={"name": ["in", sales_person_names]}, pluck="employee"
     )
     employee_ids = [emp for emp in employee_ids if emp]
     user_ids = frappe.db.get_all(
-        "Employee",
-        filters={"name": ["in", employee_ids]},
-        pluck="user_id"
+        "Employee", filters={"name": ["in", employee_ids]}, pluck="user_id"
     )
     return [uid for uid in user_ids if uid]
+
 
 # @frappe.whitelist()
 # def get_team_cash_collection_total(collection_type):
@@ -364,7 +668,7 @@ def get_team_user_ids():
 # @frappe.whitelist()
 # def team_cash_in_hand():
 #     from frappe.utils import today
-    
+
 
 #     user_ids = get_team_user_ids()
 #     if not user_ids:
@@ -385,8 +689,6 @@ def get_team_user_ids():
 #     """, (today(), user_ids_tuple))
 
 #     return total[0][0] if total and total[0][0] else 0
-
-
 
 
 # from frappe.utils import today
@@ -419,8 +721,10 @@ from datetime import timedelta, date
 from frappe.utils import today, getdate, get_first_day, get_last_day
 from datetime import timedelta
 
+
 def get_yesterday():
     return getdate(today()) - timedelta(days=1)
+
 
 def get_this_week():
     today_date = getdate(today())
@@ -428,17 +732,20 @@ def get_this_week():
     end = start + timedelta(days=6)  # Sunday
     return start, end
 
+
 def get_this_month():
     today_date = getdate(today())
     start = get_first_day(today_date)
     end = get_last_day(today_date)
     return start, end
 
+
 def get_last_week():
     start_this_week, _ = get_this_week()
     start = start_this_week - timedelta(days=7)
     end = start_this_week - timedelta(days=1)
     return start, end
+
 
 def get_last_month():
     today_date = getdate(today())
@@ -472,7 +779,7 @@ def get_date_filter(period=None, start_date=None, end_date=None):
     else:
         # Default to today
         return getdate(today())
-    
+
 
 def get_creation_date_filter(period=None, start_date=None, end_date=None):
     """Returns posting_date filter in frappe query format."""
@@ -493,10 +800,10 @@ def get_creation_date_filter(period=None, start_date=None, end_date=None):
 
 
 def get_receiver_filter(email_id=None, user_scope="Self"):
-    
+
     if frappe.session.user == "Administrator":
         return None  # No filter for admin
-     
+
     if user_scope == "Team":
         # Priority: use email_id if passed, else fallback to get_team_user_ids
         if email_id:
@@ -505,7 +812,9 @@ def get_receiver_filter(email_id=None, user_scope="Self"):
             else:
                 return email_id
         else:
-            team_user_ids = get_team_user_ids() if 'get_team_user_ids' in globals() else None
+            team_user_ids = (
+                get_team_user_ids() if "get_team_user_ids" in globals() else None
+            )
             if team_user_ids:
                 return ["in", team_user_ids]
             else:
@@ -515,31 +824,27 @@ def get_receiver_filter(email_id=None, user_scope="Self"):
         return frappe.session.user
 
 
-
-
-
-
 @frappe.whitelist()
-def total_cash_collection_amount(user_scope,email_id=None,period=None, start_date=None, end_date=None):
+def total_cash_collection_amount(
+    user_scope, email_id=None, period=None, start_date=None, end_date=None
+):
     filters = {
         "settled": 0,
         "posting_date": get_date_filter(period, start_date, end_date),
     }
 
-    receiver_filter = get_receiver_filter(email_id,user_scope)
+    receiver_filter = get_receiver_filter(email_id, user_scope)
     if receiver_filter:
         filters["receiver"] = receiver_filter
 
-    total = frappe.db.get_value(
-        "Cash Collection",
-        filters,
-        "SUM(amount)"
-    )
+    total = frappe.db.get_value("Cash Collection", filters, "SUM(amount)")
     return total or 0
 
 
 @frappe.whitelist()
-def team_cash_in_hand(user_scope,email_id=None,  period=None, start_date=None, end_date=None):
+def team_cash_in_hand(
+    user_scope, email_id=None, period=None, start_date=None, end_date=None
+):
     date_filter = get_date_filter(period, start_date, end_date)
 
     if isinstance(date_filter, list) and date_filter[0] == "between":
@@ -550,12 +855,16 @@ def team_cash_in_hand(user_scope,email_id=None,  period=None, start_date=None, e
         date_params = [date_filter]
 
     if frappe.session.user == "Administrator":
-        user_ids = None  
+        user_ids = None
     elif user_scope == "Team":
         if email_id:
             user_ids = email_id if isinstance(email_id, (list, tuple)) else [email_id]
         else:
-            user_ids = get_team_user_ids() if 'get_team_user_ids' in globals() else [frappe.session.user]
+            user_ids = (
+                get_team_user_ids()
+                if "get_team_user_ids" in globals()
+                else [frappe.session.user]
+            )
     else:  # Self
         user_ids = [frappe.session.user]
 
@@ -564,7 +873,7 @@ def team_cash_in_hand(user_scope,email_id=None,  period=None, start_date=None, e
 
     user_ids_tuple = tuple(user_ids)
     if len(user_ids_tuple) == 1:
-        user_ids_tuple += ("",)  
+        user_ids_tuple += ("",)
 
     sql = f"""
         SELECT SUM(amount)
@@ -581,33 +890,51 @@ def team_cash_in_hand(user_scope,email_id=None,  period=None, start_date=None, e
 
 
 @frappe.whitelist()
-def get_team_cash_collection_total(collection_type,user_scope,email_id=None, period=None, start_date=None, end_date=None):
+def get_team_cash_collection_total(
+    collection_type,
+    user_scope,
+    email_id=None,
+    period=None,
+    start_date=None,
+    end_date=None,
+):
     filters = {
         "mode_of_collection": collection_type,
         "settled": 0,
-        "posting_date": get_date_filter(period, start_date, end_date)
+        "posting_date": get_date_filter(period, start_date, end_date),
     }
-    receiver_filter = get_receiver_filter(email_id,user_scope)
+    receiver_filter = get_receiver_filter(email_id, user_scope)
     if receiver_filter:
         filters["receiver"] = receiver_filter
 
-    total = frappe.db.get_value(
-        "Cash Collection",
-        filters,
-        "SUM(amount)"
-    )
+    total = frappe.db.get_value("Cash Collection", filters, "SUM(amount)")
     return total or 0
-@frappe.whitelist()
-def cheque_team_cash_collection( user_scope,email_id=None,period=None, start_date=None, end_date=None):
-    return get_team_cash_collection_total("Cheque", period, start_date, end_date, email_id,user_scope)
 
 
 @frappe.whitelist()
-def online_team_cash_collection( user_scope,email_id=None,period=None, start_date=None, end_date=None):
-    return get_team_cash_collection_total("Online", period, start_date, end_date, email_id,user_scope)
+def cheque_team_cash_collection(
+    user_scope, email_id=None, period=None, start_date=None, end_date=None
+):
+    return get_team_cash_collection_total(
+        "Cheque", period, start_date, end_date, email_id, user_scope
+    )
+
+
+@frappe.whitelist()
+def online_team_cash_collection(
+    user_scope, email_id=None, period=None, start_date=None, end_date=None
+):
+    return get_team_cash_collection_total(
+        "Online", period, start_date, end_date, email_id, user_scope
+    )
+
 
 # Team Memebers
 @frappe.whitelist(allow_guest=True)
 def getTeamMembers():
-    team_members = frappe.get_list("Employee", filters={"status": "Active", "user_id": ["!=", frappe.session.user]}, fields=["name","user_id","employee_name"])
+    team_members = frappe.get_list(
+        "Employee",
+        filters={"status": "Active", "user_id": ["!=", frappe.session.user]},
+        fields=["name", "user_id", "employee_name"],
+    )
     return team_members
