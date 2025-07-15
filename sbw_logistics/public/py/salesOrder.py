@@ -69,6 +69,7 @@ def salesOrderValidation(doc, method):
         filters = {
             "warehouse_type": ["not in", ["Transit", "Manufacturing"]],
             "company": doc.company,
+            "disabled": 0,
         }
         filters[warehouseField] = customerFieldValue[0][warehouseField]
         warehouses = frappe.get_list(
@@ -138,6 +139,7 @@ def salesOrderValidation(doc, method):
                 filters={
                     "warehouse_type": ["not in", ["Transit", "Manufacturing"]],
                     "company": doc.company,
+                    "disabled": 0,
                 },
                 fields=["name"],
             )
