@@ -31,3 +31,10 @@ def enqueue_warehouse_creation(doc, method):
             custom_warehouse_type=doc.custom_warehouse_type,
             queue='long'  
         )
+
+
+@frappe.whitelist()
+def get_driver_employees():
+    # Get employee IDs from the Driver Doctype
+    employee_list = frappe.db.get_all("Driver", filters={"status": "Active"}, fields=["employee"])
+    return [emp.employee for emp in employee_list if emp.employee]

@@ -1,0 +1,81 @@
+import frappe
+from frappe.model.document import Document
+from frappe.utils import now_datetime, now, get_datetime, time_diff_in_hours
+
+class VehicleAssignment(Document):
+    def validate(self):
+        # 1. Prevent invalid odometer values
+        if self.start_odometer_value and self.end_odometer_value:
+            if self.end_odometer_value < self.start_odometer_value:
+                frappe.throw("End Odometer Value cannot be less than Start Odometer Value.")
+
+        # 2. Before Start Journey: make sure start_odometer_value is filled
+        if self.workflow_state == "Start Journey" and not self.start_odometer_value:
+            frappe.throw("Please enter Start Odometer Value before starting the journey.")
+
+        # 3. Before End Journey: make sure end_odometer_value is filled
+        if self.workflow_state == "End Journey" and not self.end_odometer_value:
+            frappe.throw("Please enter End Odometer Value before ending the journey.")
+
+        # 4. Handle workflow state changes
+        self.handle_workflow_actions()
+
+    def handle_workflow_actions(self):
+        # Start Journey: Only create log if not already created
+        if self.workflow_state == "Start Journey" and not self.start_log_created:
+
+            if not self.start_on:
+                self.start_on = now_datetime()
+
+            self.create_vehicle_log_entry(
+                odometer=self.start_odometer_value,
+                last_odometer=self.get_last_odometer(),
+                type="Start",
+            )
+            self.start_log_created = 1  # Mark log as created
+            self.update_vehicle_status("Occupied")
+
+        # End Journey: Only create log if not already created
+        elif self.workflow_state == "End Journey" and not self.end_log_created:
+            if not self.end_on:
+                self.end_on = now_datetime()
+
+            self.total_distance = self.end_odometer_value - self.start_odometer_value
+            self.trip_duration = self.calculate_duration()
+
+            self.create_vehicle_log_entry(
+                odometer=self.end_odometer_value,
+                last_odometer=self.start_odometer_value,
+                type="End",
+            )
+            self.end_log_created = 1  # Mark log as created
+            self.update_vehicle_status("Available")
+
+    def update_vehicle_status(self, status):
+        frappe.db.set_value("Vehicle", self.vehicle, "custom_status", status)
+        frappe.db.commit()
+
+    def get_last_odometer(self):
+        return frappe.db.get_value("Vehicle", self.vehicle, "last_odometer") or 0
+
+    def calculate_duration(self):
+        start = get_datetime(self.start_on)
+        end = get_datetime(self.end_on)
+        return int(time_diff_in_hours(end, start))
+
+    def create_vehicle_log_entry(self, odometer, last_odometer, type):
+        employee = frappe.db.get_value("Driver", self.driver, "employee")
+        if not employee:
+            frappe.throw("Driver is not linked with any Employee.")
+
+        log = frappe.new_doc("Vehicle Log")
+        log.license_plate = self.vehicle
+        log.employee = employee
+        log.custom_type = "Odometer"
+        log.date = now()
+        log.odometer = odometer
+        log.custom_vehicle_assignment = self.name
+        log.last_odometer_value = last_odometer
+        log.insert(ignore_permissions=True)
+        log.submit()
+        frappe.db.commit()

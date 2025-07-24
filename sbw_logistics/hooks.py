@@ -46,6 +46,7 @@ app_license = "mit"
 # doctype_js = {"doctype" : "public/js/doctype.js"}
 doctype_js = {
     "Vehicle": "public/js/vehicle.js",
+    "Vehicle Log": "public/js/vehicle_log.js",
     "Warehouse": "public/js/customWarehouse.js",
     "Sales Order": "public/js/salesOrder.js",
     "Delivery Note": "public/js/deliveryNote.js",
@@ -139,6 +140,7 @@ doctype_js = {
 override_doctype_class = {
     # "Sales Order": "sbw_logistics.public.py.salesOrder.customSalesOrder",
     "Warehouse": "sbw_logistics.public.py.customWarehouse.CustomWarehouse",
+    # "Vehicle Log": "sbw_logistics.public.py.vehicle_log.CustomVehicleLog"
     # "Pricing Rule": "sbw_logistics.public.py.pricingRule.customPricingRule",
 }
 
@@ -157,10 +159,14 @@ doc_events = {
     "Vehicle": {
         "after_insert": "sbw_logistics.public.py.vehicle.enqueue_warehouse_creation",
     },
+    
     "Sales Order": {
         "on_submit": "sbw_logistics.public.py.salesOrder.SalesOrderSubmission",
         "validate": "sbw_logistics.public.py.salesOrder.salesOrderValidation",
     },
+    # "Vehicle Log":{
+    #     "validate":"sbw_logistics.public.py.vehicle_log.updatefuelprice"
+    # }
 }
 
 
