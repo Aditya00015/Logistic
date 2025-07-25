@@ -4,24 +4,19 @@ from frappe.utils import now_datetime, now, get_datetime, time_diff_in_hours
 
 class VehicleAssignment(Document):
     def validate(self):
-        # 1. Prevent invalid odometer values
         if self.start_odometer_value and self.end_odometer_value:
             if self.end_odometer_value < self.start_odometer_value:
                 frappe.throw("End Odometer Value cannot be less than Start Odometer Value.")
 
-        # 2. Before Start Journey: make sure start_odometer_value is filled
         if self.workflow_state == "Start Journey" and not self.start_odometer_value:
             frappe.throw("Please enter Start Odometer Value before starting the journey.")
 
-        # 3. Before End Journey: make sure end_odometer_value is filled
         if self.workflow_state == "End Journey" and not self.end_odometer_value:
             frappe.throw("Please enter End Odometer Value before ending the journey.")
 
-        # 4. Handle workflow state changes
         self.handle_workflow_actions()
 
     def handle_workflow_actions(self):
-        # Start Journey: Only create log if not already created
         if self.workflow_state == "Start Journey" and not self.start_log_created:
 
             if not self.start_on:
@@ -32,10 +27,9 @@ class VehicleAssignment(Document):
                 last_odometer=self.get_last_odometer(),
                 type="Start",
             )
-            self.start_log_created = 1  # Mark log as created
+            self.start_log_created = 1 
             self.update_vehicle_status("Occupied")
 
-        # End Journey: Only create log if not already created
         elif self.workflow_state == "End Journey" and not self.end_log_created:
             if not self.end_on:
                 self.end_on = now_datetime()
@@ -48,7 +42,7 @@ class VehicleAssignment(Document):
                 last_odometer=self.start_odometer_value,
                 type="End",
             )
-            self.end_log_created = 1  # Mark log as created
+            self.end_log_created = 1  
             self.update_vehicle_status("Available")
 
     def update_vehicle_status(self, status):
