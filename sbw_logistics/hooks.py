@@ -159,7 +159,6 @@ doc_events = {
     "Vehicle": {
         "after_insert": "sbw_logistics.public.py.vehicle.enqueue_warehouse_creation",
     },
-    
     "Sales Order": {
         "on_submit": "sbw_logistics.public.py.salesOrder.SalesOrderSubmission",
         "validate": "sbw_logistics.public.py.salesOrder.salesOrderValidation",
@@ -282,5 +281,9 @@ fixtures = [
         "filters": [
             ["role", "in", ["Delivery User ERP", "Delivery Manager", "Delivery User"]]
         ],
+    },
+    {
+        "dt": "Property Setter",
+        "filters": [["module", "=", "Sbw Logistics"]],
     },
 ]
