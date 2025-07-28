@@ -24,18 +24,17 @@ frappe.ui.form.on("Fleet Location", {
             console.log('Latitude and longitude are not available.')
         }
 
-    	if (frm.doc.country === "India") {
-            console.log("Fetching states for India");
-			frappe.call({
-				method: "sbw_logistics.sbw_logistics.doctype.fleet_location.fleet_location.get_states",
-				callback: function(r) {
-					if (r.message) {
-                        console.log(r.message);
-						frm.set_df_property("state", "options", r.message);
-					}
-				}
-			});
-		}
+        console.log("Fetching states for India");
+        frappe.call({
+            method: "sbw_logistics.sbw_logistics.doctype.fleet_location.fleet_location.get_states",
+            callback: function (r) {
+                if (r.message) {
+                    console.log(r.message);
+                    frm.set_df_property("state", "options", r.message);
+                }
+            }
+        });
+
     },
     update_coordinates: function (frm) {
         frm.call('getLatLng')
