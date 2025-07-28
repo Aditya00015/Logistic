@@ -1,33 +1,109 @@
 {
  "actions": [],
- "allow_import": 1,
  "allow_rename": 1,
  "autoname": "field:location_name",
- "creation": "2025-07-25 17:55:43.850151",
- "default_view": "List",
+ "creation": "2025-07-28 11:07:40.343303",
  "doctype": "DocType",
- "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
+  "section_break_c0ch",
   "location_name",
-  "parent_location",
-  "cb_details",
-  "is_container",
+  "parent_fleet_location",
+  "column_break_lrlu",
   "is_group",
-  "sb_location_details",
+  "location_details_section",
+  "column_break_tmbp",
+  "address_line1",
+  "address_line2",
+  "city",
+  "column_break_euyv",
+  "state",
+  "country",
+  "pincode",
+  "section_break_uclt",
+  "update_coordinates",
   "latitude",
   "longitude",
-  "cb_latlong",
-  "area",
-  "area_uom",
-  "sb_geolocation",
   "location",
-  "tree_details",
+  "tree_details_section",
   "lft",
   "rgt",
   "old_parent"
  ],
  "fields": [
+  {
+   "fieldname": "section_break_c0ch",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "lft",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Left",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "rgt",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Right",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group"
+  },
+  {
+   "fieldname": "old_parent",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Old Parent",
+   "options": "Fleet Location",
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "parent_fleet_location",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "label": "Parent Fleet Location",
+   "options": "Fleet Location"
+  },
+  {
+   "fieldname": "location_details_section",
+   "fieldtype": "Section Break",
+   "label": "Location Details"
+  },
+  {
+   "fieldname": "latitude",
+   "fieldtype": "Float",
+   "label": "Latitude",
+   "read_only": 1
+  },
+  {
+   "fieldname": "longitude",
+   "fieldtype": "Float",
+   "label": "Longitude",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_uclt",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Geolocation",
+   "label": "Location"
+  },
+  {
+   "fieldname": "tree_details_section",
+   "fieldtype": "Section Break",
+   "label": "Tree Details"
+  },
   {
    "fieldname": "location_name",
    "fieldtype": "Data",
@@ -38,118 +114,69 @@
    "unique": 1
   },
   {
-   "fieldname": "parent_location",
-   "fieldtype": "Link",
-   "ignore_user_permissions": 1,
-   "label": "Parent Location",
-   "options": "Fleet Location",
-   "search_index": 1
-  },
-  {
-   "fieldname": "cb_details",
+   "fieldname": "column_break_lrlu",
    "fieldtype": "Column Break"
   },
   {
-   "default": "0",
-   "description": "Check if it is a hydroponic unit",
-   "fieldname": "is_container",
-   "fieldtype": "Check",
-   "label": "Is Container"
-  },
-  {
-   "bold": 1,
-   "default": "0",
-   "fieldname": "is_group",
-   "fieldtype": "Check",
-   "in_list_view": 1,
-   "label": "Is Group"
-  },
-  {
-   "fieldname": "sb_location_details",
-   "fieldtype": "Section Break",
-   "label": "Location Details"
-  },
-  {
-   "fetch_from": "parent_location.latitude",
-   "fieldname": "latitude",
-   "fieldtype": "Float",
-   "label": "Latitude"
-  },
-  {
-   "fetch_from": "parent_location.longitude",
-   "fieldname": "longitude",
-   "fieldtype": "Float",
-   "label": "Longitude"
-  },
-  {
-   "fieldname": "cb_latlong",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "area",
-   "fieldtype": "Float",
-   "label": "Area",
-   "read_only": 1
-  },
-  {
-   "depends_on": "eval:doc.area",
-   "fieldname": "area_uom",
-   "fieldtype": "Link",
-   "label": "Area UOM",
-   "options": "UOM"
-  },
-  {
-   "fieldname": "sb_geolocation",
-   "fieldtype": "Section Break"
-  },
-  {
-   "fieldname": "location",
-   "fieldtype": "Geolocation",
-   "label": "Location"
-  },
-  {
-   "fieldname": "tree_details",
-   "fieldtype": "Section Break",
-   "hidden": 1,
-   "label": "Tree Details"
-  },
-  {
-   "fieldname": "lft",
-   "fieldtype": "Int",
-   "hidden": 1,
-   "label": "lft",
-   "no_copy": 1,
-   "print_hide": 1,
-   "read_only": 1
-  },
-  {
-   "fieldname": "rgt",
-   "fieldtype": "Int",
-   "hidden": 1,
-   "label": "rgt",
-   "no_copy": 1,
-   "print_hide": 1,
-   "read_only": 1
-  },
-  {
-   "fieldname": "old_parent",
+   "fieldname": "city",
    "fieldtype": "Data",
-   "hidden": 1,
-   "label": "Old Parent",
-   "no_copy": 1,
-   "print_hide": 1,
-   "read_only": 1
+   "label": "City/Town",
+   "reqd": 1
+  },
+  {
+   "fieldname": "update_coordinates",
+   "fieldtype": "Button",
+   "label": "Update Coordinates"
+  },
+  {
+   "fieldname": "column_break_tmbp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Autocomplete",
+   "label": "State/Province",
+   "mandatory_depends_on": "eval: doc.country == 'India'"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "in_global_search": 1,
+   "label": "Country",
+   "options": "Country",
+   "reqd": 1
+  },
+  {
+   "fieldname": "pincode",
+   "fieldtype": "Data",
+   "label": "Postal Code"
+  },
+  {
+   "fieldname": "column_break_euyv",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "address_line1",
+   "fieldtype": "Data",
+   "label": "Address Line 1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "address_line2",
+   "fieldtype": "Data",
+   "label": "Address Line 2"
   }
  ],
  "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
  "is_tree": 1,
  "links": [],
- "modified": "2025-07-25 17:57:01.577615",
+ "modified": "2025-07-28 11:51:51.799843",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Fleet Location",
  "naming_rule": "By fieldname",
- "nsm_parent_field": "parent_location",
+ "nsm_parent_field": "parent_fleet_location",
  "owner": "Administrator",
  "permissions": [
   {
@@ -163,69 +190,10 @@
    "role": "System Manager",
    "share": 1,
    "write": 1
-  },
-  {
-   "create": 1,
-   "delete": 1,
-   "email": 1,
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Stock User",
-   "share": 1,
-   "write": 1
-  },
-  {
-   "create": 1,
-   "delete": 1,
-   "email": 1,
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Accounts User",
-   "share": 1,
-   "write": 1
-  },
-  {
-   "create": 1,
-   "delete": 1,
-   "email": 1,
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Stock Manager",
-   "share": 1,
-   "write": 1
-  },
-  {
-   "create": 1,
-   "delete": 1,
-   "email": 1,
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Agriculture Manager",
-   "share": 1,
-   "write": 1
-  },
-  {
-   "email": 1,
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Agriculture User",
-   "share": 1,
-   "write": 1
   }
  ],
  "quick_entry": 1,
  "row_format": "Dynamic",
- "show_name_in_global_search": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],

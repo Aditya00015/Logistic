@@ -6,19 +6,18 @@ frappe.ui.form.on("Vehicle Assignment", {
         frm.set_query("driver", function () {
             return {
                 filters: {
-                    "status": "Active"
+                    "status": "Active",
                 }
             };
         });
 
-          frm.set_query("vehicle", function () {
+        frm.set_query("vehicle", function () {
             return {
                 filters: {
-                    "custom_status": "Available"
+                    "custom_status": "Available",
+                    "location": frm.doc.location,
                 }
             };
         });
-
-
     },
 });
