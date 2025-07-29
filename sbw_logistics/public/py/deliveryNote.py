@@ -64,7 +64,8 @@ def process_advance_entry(
             "mode_of_collection": mode_of_payment,
             "amount": advance_amount,
             "otp_verified": int(otp_verified),
-            "remark": f"Amount INR {advance_amount} received from {customer_name} \n Amount INR {advance_amount} against Delivery Note {name}"
+            "remark": f"Amount INR {advance_amount} received from {customer_name} \n Amount INR {advance_amount} against Delivery Note {name}",
+            "outstanding_amount": float(grand_total) - float(advance_amount),
             
         }
     )

@@ -7,5 +7,25 @@ frappe.ui.form.on("Vehicle", {
                 }
             };
         });
+
+        frappe.call({
+            method: "sbw_logistics.public.py.vehicle.get_driver_employees", 
+            callback: function (r) {
+                if (r.message) {
+                    frm.set_query("employee", function () {
+                        return {
+                            filters: {
+                                name: ["in", r.message]
+                            }
+                        };
+                    });
+                }
+            }
+        });
+    },
+     before_save: function (frm) {
+        if (frm.doc.license_plate) {
+            frm.set_value("license_plate", frm.doc.license_plate.toUpperCase());
+        }
     }
 });
