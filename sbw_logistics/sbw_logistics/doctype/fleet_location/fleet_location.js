@@ -24,12 +24,10 @@ frappe.ui.form.on("Fleet Location", {
             console.log('Latitude and longitude are not available.')
         }
 
-        console.log("Fetching states for India");
         frappe.call({
             method: "sbw_logistics.sbw_logistics.doctype.fleet_location.fleet_location.get_states",
             callback: function (r) {
                 if (r.message) {
-                    console.log(r.message);
                     frm.set_df_property("state", "options", r.message);
                 }
             }

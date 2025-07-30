@@ -3,7 +3,8 @@ from datetime import datetime, timedelta
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from padmavati_crm.controllers.olaCreds import olaCreds
-
+from frappe.utils import nowdate
+from frappe import _
 
 class OrderDeliveryTrip(Document):
     def after_insert(self):
@@ -202,11 +203,13 @@ class OrderDeliveryTrip(Document):
         total_advance_amount = 0
         total_billable_amount = 0
         for items in self.delivery_order:
-            total_distance += items.get("distance")
-            total_advance_amount += items.get("total_advance_amount")
-            total_billable_amount += items.get("grand_total")
+            distance = items.get("distance") or 0
+            total_distance += distance
+            total_advance_amount += items.get("total_advance_amount") or 0
+            total_billable_amount += items.get("grand_total") or 0
             aggregated_net_capacity = 0
-            aggregated_net_capacity += items.get("item_weight")
+            item_weight = items.get("item_weight") or 0
+            aggregated_net_capacity += item_weight
             if aggregated_net_capacity > total_net_capacity:
                 frappe.throw(
                     f"Net Weight exceeds the vehicle capacity. Please recheck the item weights."
@@ -369,3 +372,139 @@ def optimize_route(docname):
     recordDetails.save()
     frappe.db.commit()
     return route
+
+
+
+@frappe.whitelist()
+def auto_create_order_delivery_trip():
+    today = nowdate()
+
+    orders = frappe.get_all("Sales Order", filters={
+        "delivery_date": today,
+        "docstatus": 1
+    }, fields=["name", "set_warehouse", "customer", "company", "total_net_weight"])
+
+    logistics_settings = frappe.get_single("Logistics Settings")
+    grace_capacity = int(logistics_settings.grace_vehicle_capacity or 0)
+
+    warehouse_map = {}
+    for order in orders:
+        if order.set_warehouse:
+            warehouse_map.setdefault(order.set_warehouse, []).append(order)
+
+    for warehouse, warehouse_orders in warehouse_map.items():
+        custom_location = frappe.db.get_value("Warehouse", warehouse, "custom_location")
+        if not custom_location:
+            continue
+
+        available_vehicles = frappe.get_all("Vehicle", filters={
+            "custom_status": "Available",
+            "location": custom_location
+        }, order_by="creation asc")
+
+        available_drivers = frappe.get_all("Driver", filters={
+            "status": "Active",
+            "custom_location": custom_location
+        }, order_by="creation asc")
+
+        if not available_vehicles or not available_drivers:
+            continue
+
+        # Total weight of all sales orders
+        total_order_weight = sum(int(order.total_net_weight or 0) for order in warehouse_orders)
+
+        # Try to fit all orders in one vehicle
+        assigned = False
+        for vehicle_row in available_vehicles:
+            vehicle = frappe.get_doc("Vehicle", vehicle_row.name)
+            vehicle_capacity = int(vehicle.custom_vehicle_capacity or 0)
+            max_capacity = vehicle_capacity + grace_capacity
+
+            if total_order_weight <= max_capacity:
+                # Assign one driver
+                driver_row = available_drivers.pop(0)
+                driver = frappe.get_doc("Driver", driver_row.name)
+
+                create_odt(warehouse_orders, warehouse, vehicle, driver)
+                frappe.db.set_value("Vehicle", vehicle.name, "custom_status", "Occupied")
+                frappe.db.set_value("Driver", driver.name, "status", "On Delivery")
+                assigned = True
+                break
+
+        if assigned:
+            continue
+
+        # Split across multiple vehicles
+        unassigned_orders = warehouse_orders.copy()
+        assigned_orders = set()
+
+        for vehicle_row in available_vehicles:
+            if not available_drivers or not unassigned_orders:
+                break
+
+            vehicle = frappe.get_doc("Vehicle", vehicle_row.name)
+            vehicle_capacity = int(vehicle.custom_vehicle_capacity or 0)
+            max_capacity = vehicle_capacity + grace_capacity
+
+            driver_row = available_drivers.pop(0)
+            driver = frappe.get_doc("Driver", driver_row.name)
+
+            selected_orders = []
+            total_weight = 0
+
+            remaining_orders = []
+
+            for order in unassigned_orders:
+                weight = int(order.total_net_weight or 0)
+                if total_weight + weight <= max_capacity:
+                    selected_orders.append(order)
+                    total_weight += weight
+                    assigned_orders.add(order.name)
+                else:
+                    remaining_orders.append(order)
+
+            if selected_orders:
+                create_odt(selected_orders, warehouse, vehicle, driver)
+                frappe.db.set_value("Vehicle", vehicle.name, "custom_status", "Occupied")
+                frappe.db.set_value("Driver", driver.name, "status", "On Delivery")
+
+            unassigned_orders = remaining_orders
+
+    frappe.db.commit()
+
+
+def create_odt(orders, warehouse, vehicle, driver):
+    if not orders:
+        return
+
+    odt = frappe.new_doc("Order Delivery Trip")
+    odt.company = orders[0].get("company", frappe.defaults.get_user_default("Company"))
+    odt.warehouse = warehouse
+    odt.driver = driver.name
+    odt.vehicle = vehicle.name
+    odt.departure_time = frappe.utils.now_datetime()
+
+    for order in orders:
+        odt.append("delivery_order", {
+            "sales_order": sales_order.name,
+            "customer": sales_order.customer,
+            "customer_address": sales_order.shipping_address,
+            "contact": sales_order.contact_person,
+            "customer_contact": sales_order.contact_display,
+            "address": address,
+            "stage": "In transit",
+            "total_advance_amount": fetchAdvanceAmount(sales_order.name),
+            "item_weight": sales_order.total_net_weight or 0,
+            "total_quantity": sales_order.total_qty or 0,
+            "destination_uom": "Meter",  # or fetch from Address if dynamic
+            "longitude": address_data.get("custom_longitude", 0),
+            "latitude": address_data.get("custom_latitude", 0),
+        })
+
+    odt.save()
+    odt.submit()  # Uncomment if ready for production
+
+
+
+
+

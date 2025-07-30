@@ -172,23 +172,28 @@ doc_events = {
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"sbw_logistics.tasks.all"
-# 	],
-# 	"daily": [
-# 		"sbw_logistics.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"sbw_logistics.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"sbw_logistics.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"sbw_logistics.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+    "cron": {
+        "*/15 * * * *": [
+            "sbw_logistics.sbw_logistics.doctype.order_delivery_trip.order_delivery_trip.auto_create_order_delivery_trip"
+        ]
+    }
+    # "all": [
+    # 	"sbw_logistics.tasks.all"
+    # ],
+    # "daily": [
+    # 	"sbw_logistics.tasks.daily"
+    # ],
+    # "hourly": [
+    # 	"sbw_logistics.tasks.hourly"
+    # ],
+    # "weekly": [
+    # 	"sbw_logistics.tasks.weekly"
+    # ],
+    # "monthly": [
+    # 	"sbw_logistics.tasks.monthly"
+    # ],
+}
 
 # Testing
 # -------
