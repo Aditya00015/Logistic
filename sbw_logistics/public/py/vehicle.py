@@ -38,3 +38,22 @@ def get_driver_employees():
     # Get employee IDs from the Driver Doctype
     employee_list = frappe.db.get_all("Driver", filters={"status": "Active"}, fields=["employee"])
     return [emp.employee for emp in employee_list if emp.employee]
+
+def on_update(doc, method=None):
+    if doc.custom_status == "Available":
+        # Find the most recent ODT where this vehicle was used
+        odt = frappe.db.get_all("Order Delivery Trip", filters={
+            "vehicle": doc.name,
+            "status": "Completed",
+            "docstatus": 1
+        }, order_by="modified desc", limit=1)
+
+        if odt:
+            odt_doc = frappe.get_doc("Order Delivery Trip", odt[0].name)
+            driver_name = odt_doc.driver
+
+            # Get driver status
+            driver_status = frappe.db.get_value("Driver", driver_name, "status")
+            if driver_status == "On Delivery":
+                frappe.db.set_value("Driver", driver_name, "status", "Active")
+                frappe.msgprint(f"Driver {driver_name} status set to Active.")

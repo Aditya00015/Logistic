@@ -158,6 +158,7 @@ override_doctype_class = {
 doc_events = {
     "Vehicle": {
         "after_insert": "sbw_logistics.public.py.vehicle.enqueue_warehouse_creation",
+         "on_update": "sbw_logistics.public.py.vehicle.on_update"
     },
     "Sales Order": {
         "on_submit": "sbw_logistics.public.py.salesOrder.SalesOrderSubmission",
@@ -174,9 +175,12 @@ doc_events = {
 
 scheduler_events = {
     "cron": {
-        "*/15 * * * *": [
+        "0 6 * * *": [
+            "sbw_logistics.sbw_logistics.doctype.order_delivery_trip.order_delivery_trip.update_driver_status_by_availability"
+        ],
+        "0 7 * * *": [
             "sbw_logistics.sbw_logistics.doctype.order_delivery_trip.order_delivery_trip.auto_create_order_delivery_trip"
-        ]
+        ],
     }
     # "all": [
     # 	"sbw_logistics.tasks.all"

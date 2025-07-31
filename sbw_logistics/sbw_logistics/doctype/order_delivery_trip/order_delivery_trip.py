@@ -6,6 +6,7 @@ from padmavati_crm.controllers.olaCreds import olaCreds
 from frappe.utils import nowdate
 from frappe import _
 
+
 class OrderDeliveryTrip(Document):
     def after_insert(self):
         for row in self.delivery_order:
@@ -374,15 +375,23 @@ def optimize_route(docname):
     return route
 
 
+import frappe
+from frappe.utils import nowdate, get_datetime, get_time
+from datetime import datetime, time
+
 
 @frappe.whitelist()
 def auto_create_order_delivery_trip():
     today = nowdate()
 
-    orders = frappe.get_all("Sales Order", filters={
-        "delivery_date": today,
-        "docstatus": 1
-    }, fields=["name", "set_warehouse", "customer", "company", "total_net_weight"])
+    orders = frappe.get_all(
+        "Sales Order",
+        filters={
+            "delivery_date": today,
+            "docstatus": 1
+        },
+        fields=["*"],
+    )
 
     logistics_settings = frappe.get_single("Logistics Settings")
     grace_capacity = int(logistics_settings.grace_vehicle_capacity or 0)
@@ -397,61 +406,57 @@ def auto_create_order_delivery_trip():
         if not custom_location:
             continue
 
-        available_vehicles = frappe.get_all("Vehicle", filters={
-            "custom_status": "Available",
-            "location": custom_location
-        }, order_by="creation asc")
+        available_vehicles = frappe.get_all(
+            "Vehicle",
+            filters={"custom_status": "Available", "location": custom_location},
+            order_by="creation asc",
+        )
 
-        available_drivers = frappe.get_all("Driver", filters={
-            "status": "Active",
-            "custom_location": custom_location
-        }, order_by="creation asc")
+        available_drivers = frappe.get_all(
+            "Driver",
+            filters={"status": "Active", "custom_location": custom_location},
+            order_by="creation asc",
+        )
 
         if not available_vehicles or not available_drivers:
             continue
 
-        # Total weight of all sales orders
-        total_order_weight = sum(int(order.total_net_weight or 0) for order in warehouse_orders)
+        total_order_weight = sum(
+            int(order.total_net_weight or 0) for order in warehouse_orders
+        )
 
-        # Try to fit all orders in one vehicle
+        # Try single vehicle fit
         assigned = False
         for vehicle_row in available_vehicles:
             vehicle = frappe.get_doc("Vehicle", vehicle_row.name)
-            vehicle_capacity = int(vehicle.custom_vehicle_capacity or 0)
-            max_capacity = vehicle_capacity + grace_capacity
+            max_capacity = int(vehicle.custom_vehicle_capacity or 0) + grace_capacity
 
             if total_order_weight <= max_capacity:
-                # Assign one driver
                 driver_row = available_drivers.pop(0)
                 driver = frappe.get_doc("Driver", driver_row.name)
 
                 create_odt(warehouse_orders, warehouse, vehicle, driver)
-                frappe.db.set_value("Vehicle", vehicle.name, "custom_status", "Occupied")
-                frappe.db.set_value("Driver", driver.name, "status", "On Delivery")
+                mark_resources_unavailable(vehicle.name, driver.name)
                 assigned = True
                 break
 
         if assigned:
             continue
 
-        # Split across multiple vehicles
         unassigned_orders = warehouse_orders.copy()
-        assigned_orders = set()
 
         for vehicle_row in available_vehicles:
             if not available_drivers or not unassigned_orders:
                 break
 
             vehicle = frappe.get_doc("Vehicle", vehicle_row.name)
-            vehicle_capacity = int(vehicle.custom_vehicle_capacity or 0)
-            max_capacity = vehicle_capacity + grace_capacity
+            max_capacity = int(vehicle.custom_vehicle_capacity or 0) + grace_capacity
 
             driver_row = available_drivers.pop(0)
             driver = frappe.get_doc("Driver", driver_row.name)
 
             selected_orders = []
             total_weight = 0
-
             remaining_orders = []
 
             for order in unassigned_orders:
@@ -459,18 +464,21 @@ def auto_create_order_delivery_trip():
                 if total_weight + weight <= max_capacity:
                     selected_orders.append(order)
                     total_weight += weight
-                    assigned_orders.add(order.name)
                 else:
                     remaining_orders.append(order)
 
             if selected_orders:
                 create_odt(selected_orders, warehouse, vehicle, driver)
-                frappe.db.set_value("Vehicle", vehicle.name, "custom_status", "Occupied")
-                frappe.db.set_value("Driver", driver.name, "status", "On Delivery")
+                mark_resources_unavailable(vehicle.name, driver.name)
 
             unassigned_orders = remaining_orders
 
     frappe.db.commit()
+
+
+def mark_resources_unavailable(vehicle_name, driver_name):
+    frappe.db.set_value("Vehicle", vehicle_name, "custom_status", "Occupied")
+    frappe.db.set_value("Driver", driver_name, "status", "On Delivery")
 
 
 def create_odt(orders, warehouse, vehicle, driver):
@@ -482,29 +490,150 @@ def create_odt(orders, warehouse, vehicle, driver):
     odt.warehouse = warehouse
     odt.driver = driver.name
     odt.vehicle = vehicle.name
-    odt.departure_time = frappe.utils.now_datetime()
+    odt.departure_time = get_driver_shift_start_time(driver.employee)
 
     for order in orders:
-        odt.append("delivery_order", {
-            "sales_order": sales_order.name,
-            "customer": sales_order.customer,
-            "customer_address": sales_order.shipping_address,
-            "contact": sales_order.contact_person,
-            "customer_contact": sales_order.contact_display,
-            "address": address,
-            "stage": "In transit",
-            "total_advance_amount": fetchAdvanceAmount(sales_order.name),
-            "item_weight": sales_order.total_net_weight or 0,
-            "total_quantity": sales_order.total_qty or 0,
-            "destination_uom": "Meter",  # or fetch from Address if dynamic
-            "longitude": address_data.get("custom_longitude", 0),
-            "latitude": address_data.get("custom_latitude", 0),
-        })
+        address_data = (
+            frappe.db.get_value(
+                "Address",
+                order.shipping_address_name,
+                ["custom_latitude", "custom_longitude"],
+                as_dict=True,
+            )
+            or {}
+        )
+        warehouseCoords = f"{frappe.db.get_value('Warehouse', {'name': warehouse}, 'custom_latitude') or 0}, {frappe.db.get_value('Warehouse', {'name': warehouse}, 'custom_longitude') or 0}"
+        customerCoords = f"{address_data.get('custom_latitude', 0)}, {address_data.get('custom_longitude', 0)}"
+
+        odt.append(
+            "delivery_order",
+            {
+                "sales_order": order.name,
+                "customer": order.customer,
+                "customer_address": order.shipping_address,
+                "contact": order.contact_person,
+                "customer_contact": order.contact_display,
+                "address": order.shipping_address_name,
+                "stage": "In transit",
+                "total_advance_amount": fetchAdvanceAmount(order.name),
+                "item_weight": order.total_net_weight or 0,
+                "total_quantity": order.total_qty or 0,
+                "destination_uom": order.destination_uom,
+                "lng": address_data.get("custom_longitude", 0),
+                "lat": address_data.get("custom_latitude", 0),
+                "distance":fetchDistance(
+                    origin=warehouseCoords, destination=customerCoords
+                ),
+            },
+        )
 
     odt.save()
-    odt.submit()  # Uncomment if ready for production
+    odt.submit() 
+
+    vehicle_assignment = frappe.new_doc("Vehicle Assignment")
+    vehicle_assignment.vehicle = vehicle.name
+    vehicle_assignment.driver = driver.name
+    vehicle_assignment.location = frappe.db.get_value(
+        "Warehouse", warehouse, "custom_location"
+    )
+    
+    vehicle_assignment.flags.ignore_permissions = True
+    vehicle_assignment.flags.ignore_mandatory = True
+    vehicle_assignment.flags.ignore_links = True
+    vehicle_assignment.flags.ignore_validate = True
+    vehicle_assignment.flags.ignore_validate_update_after_submit = True
+    vehicle_assignment.insert(ignore_permissions=True)
+
+    vehicle_assignment.db_set("workflow_state", "Approved")
+    frappe.db.commit()
 
 
+def update_driver_availability(today):
+    drivers = frappe.get_all("Driver", fields=["name", "employee"])
+    for driver in drivers:
+        emp = driver.employee
+        if not emp:
+            continue
+
+        on_leave = frappe.db.exists(
+            "Leave Application",
+            {
+                "employee": emp,
+                "from_date": ["<=", today],
+                "to_date": [">=", today],
+                "docstatus": 1,
+            },
+        )
+
+        holiday_list = frappe.db.get_value("Employee", emp, "holiday_list")
+        is_holiday = (
+            frappe.db.exists("Holiday", {"holiday_date": today, "parent": holiday_list})
+            if holiday_list
+            else False
+        )
+
+        if on_leave or is_holiday:
+            frappe.db.set_value("Driver", driver.name, "status", "Not Available")
+        else:
+            frappe.db.set_value("Driver", driver.name, "status", "Active")
 
 
+def get_driver_shift_start_time(employee_id):
+    today = nowdate()
+    shift_assignment = frappe.db.get_value(
+        "Shift Assignment",
+        {
+            "employee": employee_id,
+            "start_date": ["<=", today],
+            "end_date": [">=", today],
+        },
+        "shift_type",
+    )
 
+    if shift_assignment:
+        start_time = frappe.db.get_value("Shift Type", shift_assignment, "start_time")
+    else:
+        default_shift = frappe.db.get_value("Employee", employee_id, "default_shift")
+        start_time = (
+            frappe.db.get_value("Shift Type", default_shift, "start_time")
+            if default_shift
+            else time(9, 0)
+        )
+
+    return datetime.combine(
+        datetime.strptime(today, "%Y-%m-%d").date(), get_time(start_time or "09:00:00")
+    )
+
+
+@frappe.whitelist()
+def update_driver_status_by_availability():
+    today = nowdate()
+
+    drivers = frappe.get_all(
+        "Driver", filters={"employee": ["!=", ""]}, fields=["name", "employee"]
+    )
+
+    for driver in drivers:
+        employee = frappe.get_doc("Employee", driver.employee)
+
+        is_holiday = frappe.db.exists(
+            "Holiday", {"holiday_date": today, "parent": employee.holiday_list}
+        )
+
+        is_on_leave = frappe.db.exists(
+            "Leave Application",
+            {
+                "employee": employee.name,
+                "from_date": ["<=", today],
+                "to_date": [">=", today],
+                "docstatus": 1,
+                "status": "Approved",
+            },
+        )
+
+        if is_holiday or is_on_leave:
+            frappe.db.set_value("Driver", driver.name, "status", "Not Available")
+        else:
+            frappe.db.set_value("Driver", driver.name, "status", "Active")
+
+    frappe.db.commit()
