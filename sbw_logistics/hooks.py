@@ -158,7 +158,8 @@ override_doctype_class = {
 doc_events = {
     "Vehicle": {
         "after_insert": "sbw_logistics.public.py.vehicle.enqueue_warehouse_creation",
-         "on_update": "sbw_logistics.public.py.vehicle.on_update"
+         "on_update": "sbw_logistics.public.py.vehicle.on_update",
+         "validate": "sbw_logistics.public.py.vehicle.validate_vehicle_status",
     },
     "Sales Order": {
         "on_submit": "sbw_logistics.public.py.salesOrder.SalesOrderSubmission",
@@ -294,5 +295,15 @@ fixtures = [
     {
         "dt": "Property Setter",
         "filters": [["module", "=", "Sbw Logistics"]],
+    },
+      {
+        "dt": "Workflow",
+        "filters": [["workflow_name", "in", ["Vehicle Assignment"]]]
+    },
+    {
+        "dt": "Workflow Action Master",
+    },
+    {
+        "dt": "Workflow State",
     },
 ]

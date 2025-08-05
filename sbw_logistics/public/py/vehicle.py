@@ -20,7 +20,22 @@ def create_warehouse_async(vehicle_name, company,custom_warehouse_type=None):
         frappe.msgprint(f"Failed to create warehouse: {str(e)}")
 
 
+def validate_vehicle_status(doc, method):
+    if doc.custom_status in ["Available", "Occupied"] and doc.employee:
+        existing = frappe.db.exists(
+            "Vehicle",
+            {
+                "employee": doc.employee,
+                "custom_status": ["in", ["Available", "Occupied"]],
+                "name": ["!=", doc.name]
+            }
+        )
 
+        if existing:
+            employee_name = frappe.db.get_value("Employee", doc.employee, "employee_name")
+            frappe.throw(
+                f"Employee <b>{employee_name or doc.employee}</b> is already assigned to another vehicle (<b>{existing}</b>) with status 'Available' or 'Occupied'."
+            )
 
 def enqueue_warehouse_creation(doc, method):
     if doc.custom_for_delivery == 1:

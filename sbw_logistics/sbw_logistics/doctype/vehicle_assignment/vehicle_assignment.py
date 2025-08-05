@@ -17,6 +17,21 @@ class VehicleAssignment(Document):
         self.handle_workflow_actions()
 
     def handle_workflow_actions(self):
+        if self.workflow_state == "Requested":
+            frappe.db.set_value("Vehicle", self.vehicle, "custom_status", "Requested")
+            frappe.db.commit()
+
+        if self.workflow_state == "Approved":
+            employee = frappe.db.get_value("Driver", self.driver, "employee")
+            frappe.db.set_value("Vehicle", self.vehicle, "employee", employee)
+            frappe.db.set_value("Vehicle", self.vehicle, "custom_employee_name", self.driver_name)
+            frappe.db.set_value("Vehicle", self.vehicle, "custom_status", "Occupied")
+            frappe.db.commit()
+
+        if self.workflow_state == "Rejected":
+            frappe.db.set_value("Vehicle", self.vehicle, "custom_status", "Available")
+            frappe.db.commit()
+
         if self.workflow_state == "Start Journey" and not self.start_log_created:
 
             if not self.start_on:
@@ -29,6 +44,8 @@ class VehicleAssignment(Document):
             )
             self.start_log_created = 1 
             self.update_vehicle_status("Occupied")
+            frappe.db.set_value("Driver", self.driver, "status", "On Delivery")
+            frappe.db.commit()
 
         elif self.workflow_state == "End Journey" and not self.end_log_created:
             if not self.end_on:
@@ -44,6 +61,11 @@ class VehicleAssignment(Document):
             )
             self.end_log_created = 1  
             self.update_vehicle_status("Available")
+
+            frappe.db.set_value("Vehicle", self.vehicle, "employee", "")
+            frappe.db.set_value("Vehicle", self.vehicle, "custom_employee_name", "")
+            frappe.db.set_value("Driver", self.driver, "status", "Active")
+            frappe.db.commit()
 
     def update_vehicle_status(self, status):
         frappe.db.set_value("Vehicle", self.vehicle, "custom_status", status)

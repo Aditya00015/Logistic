@@ -12,7 +12,7 @@
   "driver_name",
   "total_distance",
   "trip_duration",
-  "reject_for_rejection",
+  "reason_for_rejection",
   "column_break_kacc",
   "start_on",
   "start_odometer_value",
@@ -125,9 +125,9 @@
    "read_only": 1
   },
   {
-   "fieldname": "reject_for_rejection",
+   "fieldname": "reason_for_rejection",
    "fieldtype": "Small Text",
-   "label": "Reject For Rejection",
+   "label": "Reason For Rejection",
    "read_only": 1
   }
  ],
@@ -135,7 +135,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-07-28 12:37:37.695129",
+ "modified": "2025-08-05 17:56:21.915979",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Vehicle Assignment",
