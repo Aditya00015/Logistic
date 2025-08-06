@@ -137,15 +137,6 @@
  {
   "docstatus": 0,
   "doctype": "Workflow State",
-  "icon": "ok-sign",
-  "modified": "2024-07-31 13:04:17.700646",
-  "name": "Approved",
-  "style": "Success",
-  "workflow_state_name": "Approved"
- },
- {
-  "docstatus": 0,
-  "doctype": "Workflow State",
   "icon": "",
   "modified": "2025-02-28 13:26:33.135911",
   "name": "Submitted",
@@ -299,6 +290,15 @@
  {
   "docstatus": 0,
   "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2025-08-06 10:41:38.490037",
+  "name": "Journey Ended",
+  "style": "",
+  "workflow_state_name": "Journey Ended"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
   "icon": "question-sign",
   "modified": "2024-07-31 13:04:17.697294",
   "name": "Pending",
@@ -340,6 +340,24 @@
   "name": "Requested",
   "style": "",
   "workflow_state_name": "Requested"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2025-08-06 10:40:45.481433",
+  "name": "Journey Started",
+  "style": "",
+  "workflow_state_name": "Journey Started"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "ok-sign",
+  "modified": "2024-07-31 13:04:17.700646",
+  "name": "Approved",
+  "style": "Success",
+  "workflow_state_name": "Approved"
  },
  {
   "docstatus": 0,

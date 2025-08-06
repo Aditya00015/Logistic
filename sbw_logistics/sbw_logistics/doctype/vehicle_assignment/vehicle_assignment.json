@@ -46,7 +46,7 @@
    "reqd": 1
   },
   {
-   "depends_on": "eval:doc.workflow_state == \"Approved\" || doc.workflow_state == \"Start Journey\" || doc.workflow_state == \"End Journey\";",
+   "depends_on": "eval:doc.workflow_state == \"Approved\" || doc.workflow_state == \"Journey Started\" || doc.workflow_state == \"Journey Ended\";",
    "fieldname": "start_on",
    "fieldtype": "Datetime",
    "label": "Start On",
@@ -57,37 +57,37 @@
    "fieldtype": "Column Break"
   },
   {
-   "depends_on": "eval:doc.workflow_state == \"Start Journey\" || doc.workflow_state == \"End Journey\";",
+   "depends_on": "eval:doc.workflow_state == \"Journey Started\" || doc.workflow_state == \"Journey Ended\";",
    "fieldname": "end_on",
    "fieldtype": "Datetime",
    "label": "End On",
    "read_only": 1
   },
   {
-   "depends_on": "eval:doc.workflow_state == \"Approved\" || doc.workflow_state == \"Start Journey\" || doc.workflow_state == \"End Journey\";",
+   "depends_on": "eval:doc.workflow_state == \"Approved\" || doc.workflow_state == \"Journey Started\" || doc.workflow_state == \"Journey Ended\";",
    "fieldname": "start_odometer_value",
    "fieldtype": "Int",
    "label": "Start Odometer value ",
    "mandatory_depends_on": "eval:doc.workflow_state == \"Approved\";",
-   "read_only_depends_on": "eval:doc.workflow_state == \"Start Journey\";"
+   "read_only_depends_on": "eval:doc.workflow_state == \"Journey Started\";"
   },
   {
-   "depends_on": "eval:doc.workflow_state == \"Start Journey\" || doc.workflow_state == \"End Journey\";",
+   "depends_on": "eval:doc.workflow_state == \"Journey Started\" || doc.workflow_state == \"Journey Ended\";",
    "fieldname": "end_odometer_value",
    "fieldtype": "Int",
    "label": "End Odometer value ",
-   "mandatory_depends_on": "eval:doc.workflow_state == \"Start Journey\";",
-   "read_only_depends_on": "eval:doc.workflow_state == \"End Journey\";"
+   "mandatory_depends_on": "eval:doc.workflow_state == \"Journey Started\";",
+   "read_only_depends_on": "eval:doc.workflow_state == \"Journey Ended\";"
   },
   {
-   "depends_on": "eval:doc.workflow_state == \"End Journey\";",
+   "depends_on": "eval:doc.workflow_state == \"Journey Ended\";",
    "fieldname": "total_distance",
    "fieldtype": "Int",
    "label": "Total Distance",
    "read_only": 1
   },
   {
-   "depends_on": "eval:doc.workflow_state == \"End Journey\";",
+   "depends_on": "eval:doc.workflow_state == \"Journey Ended\";",
    "fieldname": "trip_duration",
    "fieldtype": "Int",
    "label": "Trip Duration",
@@ -135,7 +135,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-08-05 17:56:21.915979",
+ "modified": "2025-08-06 10:48:41.374547",
  "modified_by": "Administrator",
  "module": "Sbw Logistics",
  "name": "Vehicle Assignment",
