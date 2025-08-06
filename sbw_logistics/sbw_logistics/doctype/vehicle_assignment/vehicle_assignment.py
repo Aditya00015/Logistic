@@ -2,48 +2,99 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime, now, get_datetime, time_diff_in_hours
 
+
 class VehicleAssignment(Document):
     def validate(self):
-        if self.start_odometer_value and self.end_odometer_value:
-            if self.end_odometer_value < self.start_odometer_value:
-                frappe.throw("End Odometer Value cannot be less than Start Odometer Value.")
+        self.check_assignment_vehicle()
+        if int(self.start_odometer_value) and int(self.end_odometer_value):
+            if int(self.end_odometer_value) < int(self.start_odometer_value):
+                frappe.throw(
+                    "End Odometer Value cannot be less than Start Odometer Value."
+                )
 
-        if self.workflow_state == "Start Journey" and not self.start_odometer_value:
-            frappe.throw("Please enter Start Odometer Value before starting the journey.")
+        if self.workflow_state == "Journey Started" and not int(self.start_odometer_value):
+            frappe.throw(
+                "Please enter Start Odometer Value before starting the journey."
+            )
 
-        if self.workflow_state == "End Journey" and not self.end_odometer_value:
+        if self.workflow_state == "Journey Ended" and not int(self.end_odometer_value):
             frappe.throw("Please enter End Odometer Value before ending the journey.")
 
         self.handle_workflow_actions()
 
+    def check_assignment_vehicle(self):
+        if not self.driver:
+            return
+
+        existing = frappe.db.get_value(
+            "Vehicle Assignment",
+            {
+                "driver": self.driver,
+                "workflow_state": ["in", ["Requested", "Approved", "Journey Started"]],
+                "docstatus": ["<", 2],  # Ignore canceled records
+            },
+            ["name", "vehicle"],
+            as_dict=True,
+        )
+
+        if existing and existing.name != self.name:
+            frappe.throw(
+                f"Driver <b>{self.driver_name}</b> is already assigned to another vehicle: "
+                f"<b>{existing.vehicle}</b>. Please end the existing trip before assigning a new one."
+            )
+
     def handle_workflow_actions(self):
-        if self.workflow_state == "Start Journey" and not self.start_log_created:
+        if self.workflow_state == "Requested":
+            frappe.db.set_value("Vehicle", self.vehicle, "custom_status", "Requested")
+            frappe.db.commit()
+
+        if self.workflow_state == "Approved":
+            employee = frappe.db.get_value("Driver", self.driver, "employee")
+            frappe.db.set_value("Vehicle", self.vehicle, "employee", employee)
+            frappe.db.set_value(
+                "Vehicle", self.vehicle, "custom_employee_name", self.driver_name
+            )
+            frappe.db.set_value("Vehicle", self.vehicle, "custom_status", "Occupied")
+            frappe.db.commit()
+
+        if self.workflow_state == "Rejected":
+            frappe.db.set_value("Vehicle", self.vehicle, "custom_status", "Available")
+            frappe.db.commit()
+
+        if self.workflow_state == "Journey Started" and not self.start_log_created:
 
             if not self.start_on:
                 self.start_on = now_datetime()
 
             self.create_vehicle_log_entry(
-                odometer=self.start_odometer_value,
+                odometer=int(self.start_odometer_value),
                 last_odometer=self.get_last_odometer(),
                 type="Start",
             )
-            self.start_log_created = 1 
+            self.start_log_created = 1
             self.update_vehicle_status("Occupied")
+            frappe.db.set_value("Driver", self.driver, "status", "On Delivery")
+            frappe.db.commit()
 
-        elif self.workflow_state == "End Journey" and not self.end_log_created:
+        elif self.workflow_state == "Journey Ended" and not self.end_log_created:
             if not self.end_on:
                 self.end_on = now_datetime()
 
-            self.total_distance = self.end_odometer_value - self.start_odometer_value
+            self.total_distance = int(self.end_odometer_value) - int(self.start_odometer_value)
             self.trip_duration = self.calculate_duration()
 
             self.create_vehicle_log_entry(
-                odometer=self.end_odometer_value,
-                last_odometer=self.start_odometer_value,
+                odometer=int(self.end_odometer_value),
+                last_odometer=int(self.start_odometer_value),
                 type="End",
             )
-            self.end_log_created = 1  
+            self.end_log_created = 1
             self.update_vehicle_status("Available")
+
+            frappe.db.set_value("Vehicle", self.vehicle, "employee", "")
+            frappe.db.set_value("Vehicle", self.vehicle, "custom_employee_name", "")
+            frappe.db.set_value("Driver", self.driver, "status", "Active")
+            frappe.db.commit()
 
     def update_vehicle_status(self, status):
         frappe.db.set_value("Vehicle", self.vehicle, "custom_status", status)

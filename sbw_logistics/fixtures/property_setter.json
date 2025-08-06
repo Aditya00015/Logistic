@@ -30,5 +30,21 @@
   "property_type": "Data",
   "row_name": null,
   "value": "Link"
+ },
+ {
+  "default_value": null,
+  "doc_type": "Driver",
+  "docstatus": 0,
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocField",
+  "field_name": "status",
+  "is_system_generated": 0,
+  "modified": "2025-07-31 11:11:35.204156",
+  "module": "Sbw Logistics",
+  "name": "Driver-status-options",
+  "property": "options",
+  "property_type": "Text",
+  "row_name": null,
+  "value": "Active\nSuspended\nLeft\nNot Available\nOn Delivery"
  }
 ]

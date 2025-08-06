@@ -158,6 +158,8 @@ override_doctype_class = {
 doc_events = {
     "Vehicle": {
         "after_insert": "sbw_logistics.public.py.vehicle.enqueue_warehouse_creation",
+         "on_update": "sbw_logistics.public.py.vehicle.on_update",
+         "validate": "sbw_logistics.public.py.vehicle.validate_vehicle_status",
     },
     "Sales Order": {
         "on_submit": "sbw_logistics.public.py.salesOrder.SalesOrderSubmission",
@@ -172,23 +174,31 @@ doc_events = {
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"sbw_logistics.tasks.all"
-# 	],
-# 	"daily": [
-# 		"sbw_logistics.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"sbw_logistics.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"sbw_logistics.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"sbw_logistics.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+    "cron": {
+        "0 6 * * *": [
+            "sbw_logistics.sbw_logistics.doctype.order_delivery_trip.order_delivery_trip.update_driver_status_by_availability"
+        ],
+        "0 7 * * *": [
+            "sbw_logistics.sbw_logistics.doctype.order_delivery_trip.order_delivery_trip.auto_create_order_delivery_trip"
+        ],
+    }
+    # "all": [
+    # 	"sbw_logistics.tasks.all"
+    # ],
+    # "daily": [
+    # 	"sbw_logistics.tasks.daily"
+    # ],
+    # "hourly": [
+    # 	"sbw_logistics.tasks.hourly"
+    # ],
+    # "weekly": [
+    # 	"sbw_logistics.tasks.weekly"
+    # ],
+    # "monthly": [
+    # 	"sbw_logistics.tasks.monthly"
+    # ],
+}
 
 # Testing
 # -------
@@ -285,5 +295,15 @@ fixtures = [
     {
         "dt": "Property Setter",
         "filters": [["module", "=", "Sbw Logistics"]],
+    },
+      {
+        "dt": "Workflow",
+        "filters": [["workflow_name", "in", ["Vehicle Assignment"]]]
+    },
+    {
+        "dt": "Workflow Action Master",
+    },
+    {
+        "dt": "Workflow State",
     },
 ]
