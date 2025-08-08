@@ -40,7 +40,47 @@ const subdivisionMap = {
 }
 
 frappe.ui.form.on('Order Delivery Trip', {
-  refresh (frm) {
+  refresh(frm) {
+
+
+    if (frm.doc.warehouse) {
+      // Warehouse is selected → fetch its custom_location
+      frappe.db.get_value('Warehouse', frm.doc.warehouse, 'custom_location')
+        .then(r => {
+          if (r.message && r.message.custom_location) {
+            const location = r.message.custom_location;
+
+            // Apply filters WITH location
+            frm.set_query("vehicle", () => ({
+              filters: {
+                custom_status: "Available",
+                location: location
+              }
+            }));
+
+            frm.set_query("driver", () => ({
+              filters: {
+                status: "Active",
+                custom_location: location
+              }
+            }));
+          }
+        });
+    } else {
+      // Warehouse is cleared → apply default filters WITHOUT location
+      frm.set_query("vehicle", () => ({
+        filters: {
+          custom_status: "Available"
+        }
+      }));
+
+      frm.set_query("driver", () => ({
+        filters: {
+          status: "Active"
+        }
+      }));
+    }
+
     if (frm.doc.docstatus === 0) {
       frm.add_custom_button(
         __('Sales Order'),
@@ -99,8 +139,57 @@ frappe.ui.form.on('Order Delivery Trip', {
         })
       })
     }
+
+    frm.trigger('warehouse');
+
+
+
+
   },
-  company (frm) {
+  warehouse(frm) {
+    
+    if (frm.doc.warehouse) {
+      
+      // Warehouse is selected → fetch its custom_location
+      frappe.db.get_value('Warehouse', frm.doc.warehouse, 'custom_location')
+        .then(r => {
+          if (r.message && r.message.custom_location) {
+            const location = r.message.custom_location;
+
+            // Apply filters WITH location
+            frm.set_query("vehicle", () => ({
+              filters: {
+                custom_status: "Available",
+                location: location
+              }
+            }));
+
+            frm.set_query("driver", () => ({
+              filters: {
+                status: "Active",
+                custom_location: location
+              }
+            }));
+          } else {
+            frappe.msgprint("Selected warehouse has no location defined.");
+          }
+        });
+    } else {
+      // Warehouse is cleared → apply default filters WITHOUT location
+      frm.set_query("vehicle", () => ({
+        filters: {
+          custom_status: "Available"
+        }
+      }));
+
+      frm.set_query("driver", () => ({
+        filters: {
+          status: "Active"
+        }
+      }));
+    }
+  },
+  company(frm) {
     if (frm.doc.company.length > 0) {
       frm.set_query('warehouse', function () {
         return {
@@ -112,7 +201,7 @@ frappe.ui.form.on('Order Delivery Trip', {
       })
     }
   },
-  warehouse_state (frm) {
+  warehouse_state(frm) {
     let abbreviation = null
     for (let [abbr, state_name] of Object.entries(subdivisionMap)) {
       if (state_name === frm.doc.warehouse_state) {
