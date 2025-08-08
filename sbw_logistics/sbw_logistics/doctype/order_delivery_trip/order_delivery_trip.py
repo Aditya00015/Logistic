@@ -121,18 +121,19 @@ class OrderDeliveryTrip(Document):
                     }
                 )
                 for item in sales_order_doc.get("items"):
-                    delivery_note.append(
-                        "items",
-                        {
-                            "item_code": item.item_code,
-                            "qty": item.qty,
-                            "rate": item.rate,
-                            "warehouse": item.warehouse,
-                            "against_sales_order": sales_order_doc.get("name"),
-                            "so_detail": item.name,
-                            "is_free_item": item.is_free_item,
-                        },
-                    )
+                    if not item.is_free_item:
+                        delivery_note.append(
+                            "items",
+                            {
+                                "item_code": item.item_code,
+                                "qty": item.qty,
+                                "rate": item.rate,
+                                "warehouse": item.warehouse,
+                                "against_sales_order": sales_order_doc.get("name"),
+                                "so_detail": item.name,
+                                "is_free_item": item.is_free_item,
+                            },
+                        )
 
                 for salesPerson in sales_order_doc.get("sales_team"):
                     delivery_note.append(
