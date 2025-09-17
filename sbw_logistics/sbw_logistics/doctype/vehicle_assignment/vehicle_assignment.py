@@ -6,7 +6,7 @@ from frappe.utils import now_datetime, now, get_datetime, time_diff_in_hours
 class VehicleAssignment(Document):
     def validate(self):
         self.check_assignment_vehicle()
-        if int(self.start_odometer_value) and int(self.end_odometer_value):
+        if self.start_odometer_value and self.end_odometer_value:
             if int(self.end_odometer_value) < int(self.start_odometer_value):
                 frappe.throw(
                     "End Odometer Value cannot be less than Start Odometer Value."
