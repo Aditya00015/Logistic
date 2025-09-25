@@ -39,8 +39,8 @@ class VehicleAssignment(Document):
 
         if existing and existing.name != self.name:
             frappe.throw(
-                f"Driver <b>{self.driver_name}</b> is already assigned to another vehicle: "
-                f"<b>{existing.vehicle}</b>. Please end the existing trip before assigning a new one."
+                f"Driver {self.driver_name} is already assigned to another vehicle: "
+                f"{existing.vehicle}. Please end the existing trip before assigning a new one."
             )
 
     def handle_workflow_actions(self):
