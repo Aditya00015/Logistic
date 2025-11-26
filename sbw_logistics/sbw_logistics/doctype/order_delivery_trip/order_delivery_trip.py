@@ -132,6 +132,7 @@ class OrderDeliveryTrip(Document):
                                 "against_sales_order": sales_order_doc.get("name"),
                                 "so_detail": item.name,
                                 "is_free_item": item.is_free_item,
+                                "warehouse": f"{self.vehicle} - {frappe.db.get_value('Company', {'name': self.company}, 'abbr')}",
                             },
                         )
 
@@ -387,10 +388,7 @@ def auto_create_order_delivery_trip():
 
     orders = frappe.get_all(
         "Sales Order",
-        filters={
-            "delivery_date": today,
-            "docstatus": 1
-        },
+        filters={"delivery_date": today, "docstatus": 1},
         fields=["*"],
     )
 
@@ -522,14 +520,14 @@ def create_odt(orders, warehouse, vehicle, driver):
                 "destination_uom": order.destination_uom,
                 "lng": address_data.get("custom_longitude", 0),
                 "lat": address_data.get("custom_latitude", 0),
-                "distance":fetchDistance(
+                "distance": fetchDistance(
                     origin=warehouseCoords, destination=customerCoords
                 ),
             },
         )
 
     odt.save()
-    odt.submit() 
+    odt.submit()
 
     vehicle_assignment = frappe.new_doc("Vehicle Assignment")
     vehicle_assignment.vehicle = vehicle.name
@@ -537,7 +535,7 @@ def create_odt(orders, warehouse, vehicle, driver):
     vehicle_assignment.location = frappe.db.get_value(
         "Warehouse", warehouse, "custom_location"
     )
-    
+
     vehicle_assignment.flags.ignore_permissions = True
     vehicle_assignment.flags.ignore_mandatory = True
     vehicle_assignment.flags.ignore_links = True
